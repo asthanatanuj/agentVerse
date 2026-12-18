@@ -7,10 +7,13 @@ from aiohttp import web
 from dotenv import load_dotenv
 
 import judge
+import media
 from ledger import Blocked, mode
 from scoring import DEFAULT
 
 ROOT = Path(__file__).resolve().parent
+PREVIEW_LOCK = web.AppKey("preview_lock", asyncio.Lock)
+MAX_PREVIEW_BYTES = 4 * 16000 * 2
 
 
 @web.middleware
@@ -36,13 +39,36 @@ async def local(request, handler):
 
 
 async def assets(request):
-    return web.FileResponse(ROOT / ("index.html" if request.path == "/" else "app.js"))
+    return web.FileResponse(
+        ROOT / ("index.html" if request.path == "/" else request.path[1:])
+    )
 
 
 async def health(request):
     return web.json_response(
-        {"mode": mode(), "criteria": DEFAULT, "limit": judge.limit()}
+        {
+            "mode": mode(),
+            "criteria": DEFAULT,
+            "limit": judge.limit(),
+            "live_captions": media.whisper_model() is not None,
+        }
     )
+
+
+async def caption(request):
+    tab_id = UUID(request.headers["X-JudgeIQ"])
+    if tab_id.version != 4 or request.content_type != "application/octet-stream":
+        raise web.HTTPForbidden()
+    size = request.content_length
+    if size is None or not 8000 <= size <= MAX_PREVIEW_BYTES or size % 2:
+        raise Blocked("Invalid caption audio segment.")
+    lock = request.app[PREVIEW_LOCK]
+    if lock.locked():
+        return web.json_response({"error": "Local captions are busy."}, status=429)
+    async with lock:
+        pcm = await request.read()
+        text = await asyncio.to_thread(media.transcribe, pcm, preview=True)
+    return web.json_response({"text": text[:2000]})
 
 
 async def api(request):
@@ -87,9 +113,11 @@ async def cleanup(app):
 def create_app():
     app = web.Application(middlewares=[local], client_max_size=14_000_000)
     app.cleanup_ctx.append(cleanup)
-    for path in ("/", "/app.js"):
+    app[PREVIEW_LOCK] = asyncio.Lock()
+    for path in ("/", "/app.js", "/caption-worklet.js"):
         app.router.add_get(path, assets)
     app.router.add_get("/health", health)
+    app.router.add_post("/caption", caption)
     for path in ("/evaluate", "/example-audio", "/history", "/delete"):
         app.router.add_post(path, api)
     return app

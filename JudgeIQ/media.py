@@ -114,9 +114,18 @@ def decode(uri):
     return pcm
 
 
-def transcribe(pcm):
+def whisper_model():
     model = os.getenv("JUDGEIQ_WHISPER_MODEL", "")
-    if not model or not Path(model).expanduser().is_file():
+    if model:
+        path = Path(model).expanduser()
+        if path.is_file():
+            return path
+    return None
+
+
+def transcribe(pcm, *, preview=False):
+    model = whisper_model()
+    if model is None:
         raise Blocked(
             "Set JUDGEIQ_WHISPER_MODEL for offline transcription or use text only."
         )
@@ -132,18 +141,18 @@ def transcribe(pcm):
                 [
                     "whisper-cli",
                     "-m",
-                    str(Path(model).expanduser()),
+                    str(model),
                     "-nt",
                     "-np",
                     "-f",
                     str(path),
                 ],
-                timeout=120,
+                timeout=20 if preview else 120,
             )
             .decode()
             .strip()
         )
-    if not text:
+    if not text and not preview:
         raise Blocked("No speech recognized.")
     return text
 

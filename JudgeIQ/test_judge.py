@@ -423,3 +423,35 @@ def test_voice_reservation_covers_provider_rounding(active):
     assert ledger.bound(task) == 5666000
     ledger.settle(ledger.reserve("rounded-speech", task), "0.005666")
     assert ledger.reserve("subsequent-analysis", TASK)
+
+
+def test_live_captions_use_only_local_whisper(active, monkeypatch):
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from webapp import MAX_PREVIEW_BYTES, create_app
+
+    calls = []
+
+    def local_preview(pcm, *, preview):
+        calls.append((pcm, preview))
+        return "Live words"
+
+    monkeypatch.setattr(judge.media, "transcribe", local_preview)
+
+    async def exercise():
+        async with TestClient(TestServer(create_app())) as client:
+            headers = {"X-JudgeIQ": str(uuid4())}
+            clip = bytes(MAX_PREVIEW_BYTES)
+            async with client.post("/caption", data=clip, headers=headers) as response:
+                assert await response.json() == {"text": "Live words"}
+            for invalid in (b"x", clip + b"xx"):
+                async with client.post(
+                    "/caption", data=invalid, headers=headers
+                ) as response:
+                    assert response.status == 400
+            async with client.post("/caption", data=clip) as response:
+                assert response.status == 400
+
+    asyncio.run(exercise())
+    assert len(calls) == 1 and calls[0][1] and len(calls[0][0]) == MAX_PREVIEW_BYTES
+    assert not ledger.DB.exists()

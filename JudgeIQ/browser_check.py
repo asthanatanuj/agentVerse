@@ -34,7 +34,9 @@ def check(base, clip):
         assert "Offline" in page.inner_text("#mode")
         page.click("#record")
         page.wait_for_selector("#record.active")
-        page.wait_for_timeout(4700)
+        page.locator("#captionText").filter(has_text="mentors").wait_for(timeout=20000)
+        assert page.locator("#record").inner_text() == "■ Stop"
+        assert requests.count(base + "/evaluate") == 0
         page.click("#record")
         ready()
         page.click("#evaluate")

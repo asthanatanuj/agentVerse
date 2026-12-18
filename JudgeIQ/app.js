@@ -99,12 +99,139 @@ function setClip(blob) {
   $("preview").hidden = false;
   message("Ready to review. Play or remove the clip before submitting.");
 }
+let captions;
+
+function clearCaptions() {
+  captions?.cancel();
+  captions = undefined;
+  $("captionText").textContent = "";
+  $("captionStatus").textContent = "";
+  $("captions").hidden = true;
+}
+
+function startCaptions(stream) {
+  clearCaptions();
+  if (!config?.live_captions || !$("captionEnabled").checked) return;
+  $("captions").hidden = false;
+  const status = $("captionStatus");
+  const transcript = $("captionText");
+  status.textContent =
+    "Listening locally… first words appear after a few seconds.";
+  const controller = new AbortController();
+  const pending = [];
+  let context,
+    worklet,
+    sending = false,
+    finished = false,
+    missed = false;
+  const closeAudio = () => {
+    if (context && context.state !== "closed") void context.close();
+  };
+  const complete = () => {
+    if (finished && !sending && !pending.length && !controller.signal.aborted) {
+      status.textContent = missed
+        ? "Preview complete. Some audio could not be captioned."
+        : "Local preview complete.";
+    }
+  };
+
+  async function drain() {
+    if (sending) return;
+    sending = true;
+    while (pending.length && !controller.signal.aborted) {
+      try {
+        const response = await fetch("/caption", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "X-JudgeIQ": sid,
+          },
+          body: pending.shift(),
+          signal: controller.signal,
+        });
+        if (!response.ok) throw Error("Caption request failed");
+        const { text } = await response.json();
+        if (text) {
+          transcript.textContent += (transcript.textContent ? " " : "") + text;
+          transcript.scrollTop = transcript.scrollHeight;
+        }
+        if (!finished && !missed) status.textContent = "Listening locally…";
+      } catch {
+        if (!controller.signal.aborted) {
+          missed = true;
+          status.textContent =
+            "Some captions were unavailable. Recording continues.";
+        }
+      }
+    }
+    sending = false;
+    complete();
+  }
+
+  captions = {
+    stop() {
+      if (worklet) worklet.port.postMessage("stop");
+      else {
+        finished = true;
+        closeAudio();
+        complete();
+      }
+    },
+    cancel() {
+      controller.abort();
+      pending.length = 0;
+      closeAudio();
+    },
+  };
+
+  void (async () => {
+    try {
+      context = new AudioContext({ sampleRate: 16000 });
+      if (context.sampleRate !== 16000) throw Error("Unsupported sample rate");
+      await context.audioWorklet.addModule("/caption-worklet.js");
+      if (finished || controller.signal.aborted) return;
+      worklet = new AudioWorkletNode(context, "pitch-captions", {
+        channelCount: 1,
+      });
+      worklet.port.onmessage = ({ data }) => {
+        if (controller.signal.aborted) return;
+        if (data === null) {
+          finished = true;
+          closeAudio();
+          complete();
+          return;
+        }
+        if (pending.length >= 3) {
+          pending.shift();
+          missed = true;
+          status.textContent =
+            "Captions fell behind. Some earlier words were skipped.";
+        }
+        pending.push(data);
+        void drain();
+      };
+      context
+        .createMediaStreamSource(stream)
+        .connect(worklet)
+        .connect(context.destination);
+      await context.resume();
+    } catch {
+      closeAudio();
+      if (!finished && !controller.signal.aborted) {
+        status.textContent = "Live captions unavailable. Recording continues.";
+      }
+    }
+  })();
+}
+
 $("discard").onclick = () => {
+  clearCaptions();
   setClip(null);
   timer(0);
   message("");
 };
 $("file").onchange = (e) => {
+  clearCaptions();
   timer(0);
   setClip(e.target.files[0]);
 };
@@ -112,6 +239,7 @@ function textMode(on) {
   $("text").hidden = !on;
   for (const id of ["record", "timer", "upload"]) $(id).hidden = on;
   $("preview").hidden = on || !clip;
+  $("captionOption").hidden = on || !config?.live_captions;
   $("textMode").textContent = on ? "Use audio" : "Text only";
 }
 $("textMode").onclick = () => textMode($("text").hidden);
@@ -148,6 +276,7 @@ $("record").onclick = async () => {
       stream.getTracks().forEach((t) => t.stop());
     };
     recorder.onstop = () => {
+      captions?.stop();
       clearInterval(interval);
       stream.getTracks().forEach((t) => t.stop());
       $("record").textContent = "● Record";
@@ -157,6 +286,7 @@ $("record").onclick = async () => {
       setClip(new Blob(parts, { type: mimeType.split(";")[0] }));
     };
     recorder.start();
+    startCaptions(stream);
     $("record").classList.add("active");
     $("record").textContent = "■ Stop";
     lock(true, true);
@@ -343,6 +473,7 @@ $("delete").onclick = () =>
 work("Loading…", async () => {
   config = await fetch("/health").then((r) => r.json());
   if (config.error) throw Error(config.error);
+  $("captionOption").hidden = !config.live_captions;
   $("mode").textContent =
     config.mode === "offline"
       ? "Offline · local only"

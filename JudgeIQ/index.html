@@ -100,6 +100,17 @@
     .primary:hover {
       background: #236652;
     }
+    #captions {
+      margin-bottom: 18px;
+    }
+    #captionText {
+      max-height: 15rem;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    #captionText:empty {
+      display: none;
+    }
     #record {
       color: #a02534;
     }
@@ -234,7 +245,12 @@
             <button id="record">● Record</button><span id="timer">00:00</span
             ><button id="textMode">Text only</button>
           </div>
-          <p></p>
+          <p>
+            <label id="captionOption" hidden
+              ><input id="captionEnabled" type="checkbox" checked /> Show live
+              transcript</label
+            >
+          </p>
           <label id="upload"
             >Upload audio
             <input id="file" type="file" accept=".wav,.mp3,.m4a,.ogg,.webm"
@@ -263,6 +279,11 @@
       <article id="result" hidden></article>
     </div>
     <aside>
+      <section id="captions" hidden aria-label="Live transcript">
+        <h2>Live transcript</h2>
+        <p id="captionText" tabindex="0"></p>
+        <small id="captionStatus" role="status"></small>
+      </section>
       <small>SIMULATED SCORE · NOT OFFICIAL</small>
       <div id="score">— / 100</div>
       <div id="metrics"></div>
