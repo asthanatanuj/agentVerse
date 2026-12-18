@@ -1,0 +1,8 @@
+[agent]
+address = ""
+readme_path = "README.md"
+description = "JudgeIQ gives hackathon presenters rubric scores, specific feedback and a revised pitch."
+starter_prompts = [
+  "Students waste hours finding tutors. We built a demo that matches tutors by availability.",
+  "Runware review: Our demo helps students find an available tutor and book a session.",
+]

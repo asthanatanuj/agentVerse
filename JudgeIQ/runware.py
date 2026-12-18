@@ -67,43 +67,49 @@ def speech_task(script, voice):
     }
 
 
-async def dispatch(task, fingerprint):
+async def request_task(client, body):
+    url = "https://api.runware.ai/v1"
+    headers = {"Authorization": "Bearer " + os.environ["RUNWARE_API_KEY"].strip()}
+    if getattr(ledger, "HOSTED_HTTP", False):
+        # Use the hosted runtime's supported HTTP request interface.
+        response = await client.post(url, headers=headers, json=[body])
+        response.raise_for_status()
+        if len(response.content) > 16_000_000:
+            raise ValueError("Runware response too large")
+        return response.content
+    raw = bytearray()
+    async with client.stream("POST", url, headers=headers, json=[body]) as response:
+        response.raise_for_status()
+        async for chunk in response.aiter_bytes():
+            raw.extend(chunk)
+            if len(raw) > 16_000_000:
+                raise ValueError("Runware response too large")
+    return raw
+
+
+async def poll_task(task, uid):
     delay = 2
-    uid = ledger.reserve(fingerprint, task)
     body = dict(task, taskUUID=uid, deliveryMethod="sync", includeCost=True)
+    async with httpx.AsyncClient(timeout=130, trust_env=False) as client:
+        while True:
+            raw = await request_task(client, body)
+            payload = json.loads(raw, parse_float=str)
+            result = next(
+                (row for row in payload["data"] if row.get("taskUUID") == uid), None
+            )
+            if not result:
+                raise ValueError("Runware task unavailable")
+            if result.get("status") != "processing":
+                return result
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 15)
+            body = {"taskType": "getResponse", "taskUUID": uid}
+
+
+async def dispatch(task, fingerprint):
+    uid = ledger.reserve(fingerprint, task)
     try:
-        async with (
-            asyncio.timeout(185),
-            httpx.AsyncClient(timeout=130, trust_env=False) as client,
-        ):
-            while True:
-                async with client.stream(
-                    "POST",
-                    "https://api.runware.ai/v1",
-                    headers={
-                        "Authorization": "Bearer "
-                        + os.environ["RUNWARE_API_KEY"].strip()
-                    },
-                    json=[body],
-                ) as response:
-                    response.raise_for_status()
-                    raw = bytearray()
-                    async for chunk in response.aiter_bytes():
-                        raw.extend(chunk)
-                        if len(raw) > 16_000_000:
-                            raise ValueError
-                payload = json.loads(raw, parse_float=str)
-                result = next(
-                    (r for r in payload["data"] if r.get("taskUUID") == uid), None
-                )
-                if not result:
-                    raise ValueError
-                if result.get("status") == "processing":
-                    await asyncio.sleep(delay)
-                    delay = min(delay * 2, 15)
-                    body = {"taskType": "getResponse", "taskUUID": uid}
-                    continue
-                break
+        result = await asyncio.wait_for(poll_task(task, uid), timeout=185)
     except (
         TimeoutError,
         httpx.HTTPError,
@@ -111,7 +117,18 @@ async def dispatch(task, fingerprint):
         KeyError,
         AttributeError,
         TypeError,
-    ):
-        ledger.settle(uid, None)
+    ) as exc:
+        try:
+            ledger.settle(uid, None)
+        except Blocked:
+            status = (
+                f"HTTP {exc.response.status_code}"
+                if isinstance(exc, httpx.HTTPStatusError)
+                else type(exc).__name__
+            )
+            raise Blocked(
+                f"Runware request failed ({status}). Its charge must be reconciled before retrying."
+            ) from None
+        raise
     ledger.settle(uid, result.get("cost"))
     return result

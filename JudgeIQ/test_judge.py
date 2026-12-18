@@ -455,3 +455,44 @@ def test_live_captions_use_only_local_whisper(active, monkeypatch):
     asyncio.run(exercise())
     assert len(calls) == 1 and calls[0][1] and len(calls[0][0]) == MAX_PREVIEW_BYTES
     assert not ledger.DB.exists()
+
+
+def test_hosted_pool_is_counted_locally(active):
+    uid = ledger.reserve("local", TASK)
+    ledger.settle(uid, ".02")
+    ledger.reserve_hosted("hosted", ledger.amount("1"), ledger.amount(".70"))
+    with pytest.raises(Blocked, match="remaining"):
+        ledger.reserve("local-with-hold", TASK)
+    ledger.settle_hosted_development("hosted", ledger.amount(".003"))
+    assert ledger.reserve("local-after-hosted-test", TASK)
+    with ledger.transaction() as db:
+        assert ledger.hosted_totals(db) == (ledger.amount("1"), ledger.amount(".003"))
+
+
+def test_hosted_budget_survives_requests(monkeypatch):
+    from hosted_agent import hosted_ledger
+
+    class Storage(dict):
+        def set(self, key, value):
+            self[key] = value
+
+    monkeypatch.setenv("JUDGEIQ_HOSTED_ALLOCATION_ID", "hosted")
+    storage = Storage(
+        judgeiq_budget_v1=json.dumps(
+            {"version": 1, "scope": "test", "allocation": "hosted", "tasks": {}}
+        )
+    )
+    token = hosted_ledger.active_storage.set(storage)
+    try:
+        uid = hosted_ledger.reserve("first", TASK)
+        with pytest.raises(Blocked, match="unresolved"):
+            hosted_ledger.reserve("second", TASK)
+        hosted_ledger.settle(uid, ".10")
+        with pytest.raises(Blocked, match="exhausted"):
+            hosted_ledger.reserve("second", TASK)
+        assert (
+            json.loads(storage["judgeiq_budget_v1"])["tasks"]["first"]["status"]
+            == "settled"
+        )
+    finally:
+        hosted_ledger.active_storage.reset(token)

@@ -50,6 +50,10 @@ def mp3(data, fmt):
     )
 
 
+def encode_for_provider(pcm):
+    return "audio/mpeg", mp3(pcm, "s16le")
+
+
 def decode(uri):
     head, _, body = uri.partition(",")
     if (

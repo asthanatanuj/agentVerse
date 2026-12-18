@@ -175,8 +175,8 @@ async def analyze(pitch, owner):
         if online:
             audio = None
             if pcm:
-                encoded = await asyncio.to_thread(media.mp3, pcm, "s16le")
-                audio = "data:audio/mpeg;base64," + base64.b64encode(encoded).decode()
+                mime, encoded = await asyncio.to_thread(media.encode_for_provider, pcm)
+                audio = f"data:{mime};base64," + base64.b64encode(encoded).decode()
             response = await runware.dispatch(
                 runware.analysis_task(rubric, text, audio), key
             )

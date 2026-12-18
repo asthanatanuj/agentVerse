@@ -4,30 +4,15 @@ import os
 import sqlite3
 import time
 from contextlib import closing, contextmanager
-from decimal import ROUND_CEILING, Decimal, InvalidOperation
 from pathlib import Path
 from uuid import uuid4
 
-from scoring import MODEL, VOICE_MODEL
+from billing import UNIT as UNIT  # noqa: PLC0414
+from billing import Blocked as Blocked  # noqa: PLC0414
+from billing import amount as amount  # noqa: PLC0414
+from billing import bound as bound  # noqa: PLC0414
 
 DB = Path(__file__).resolve().parent / ".private" / "usage.sqlite"
-UNIT = 10**9
-
-
-class Blocked(Exception):
-    """Safe operator-facing failure."""
-
-
-def amount(value):
-    try:
-        n = Decimal(str(value))
-        if not n.is_finite() or not 0 <= n <= 10000:
-            raise ValueError
-        return int((n * UNIT).to_integral_value(rounding=ROUND_CEILING))
-    except (InvalidOperation, ValueError, TypeError):
-        raise Blocked(
-            "Missing or invalid cost. Verify the ledger before continuing."
-        ) from None
 
 
 def mode():
@@ -36,22 +21,6 @@ def mode():
     if test and production:
         raise Blocked("Select a single billing mode.")
     return "test" if test else "production" if production else "offline"
-
-
-def bound(task):
-    # Reserve the entire model window at the most expensive input rate,
-    # plus the entire output window including any reasoning. No tools.
-    if (
-        task["model"] == MODEL
-        and task["taskType"] == "textInference"
-        and not task.get("tools")
-    ):
-        return 1048576 * 500 + 65536 * 1500
-    if task["model"] == VOICE_MODEL and task["taskType"] == "audioInference":
-        exact = len(task["speech"]["text"].encode()) * 16050
-        # Runware reports USD rounded to microdollars.
-        return ((exact + 999) // 1000) * 1000
-    raise Blocked("Unknown model price.")
 
 
 @contextmanager
@@ -64,6 +33,8 @@ def transaction():
             db.execute("""CREATE TABLE IF NOT EXISTS tasks(
                 uid TEXT PRIMARY KEY, fingerprint TEXT UNIQUE, mode TEXT, reserved INTEGER,
                 actual INTEGER, status TEXT, created REAL, updated REAL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS hosted_allocations(
+                id TEXT PRIMARY KEY, lifetime INTEGER NOT NULL, development INTEGER NOT NULL)""")
             yield db
     except (sqlite3.Error, OSError):
         raise Blocked("Usage ledger unavailable. Paid calls locked.") from None
@@ -107,8 +78,9 @@ def reserve(fingerprint, task):
         total, tests = db.execute(
             "SELECT COALESCE(SUM(actual),0), COALESCE(SUM(CASE WHEN mode='test' THEN actual ELSE 0 END),0) FROM tasks"
         ).fetchone()
-        if prior + total + hold > 20 * UNIT or (
-            scope == "test" and tests + hold > UNIT
+        hosted, hosted_tests = hosted_totals(db)
+        if prior + total + hosted + hold > 20 * UNIT or (
+            scope == "test" and tests + hosted_tests + hold > UNIT
         ):
             raise Blocked("Insufficient remaining JudgeIQ budget.")
         db.execute(
@@ -116,6 +88,53 @@ def reserve(fingerprint, task):
             (uid, fingerprint, scope, hold, now, now),
         )
     return uid
+
+
+def hosted_totals(db):
+    return db.execute(
+        "SELECT COALESCE(SUM(lifetime),0), COALESCE(SUM(development),0) FROM hosted_allocations"
+    ).fetchone()
+
+
+def reserve_hosted(allocation_id, lifetime, development):
+    """Permanently earmark a hosted pool, including a temporary development hold."""
+    if not 0 <= development <= min(lifetime, UNIT):
+        raise Blocked("Invalid hosted allocation.")
+    with transaction() as db:
+        opening = db.execute("SELECT prior FROM opening").fetchone()
+        if (
+            not opening
+            or db.execute("SELECT 1 FROM tasks WHERE status!='settled'").fetchone()
+        ):
+            raise Blocked("Settle local usage before allocating hosted capacity.")
+        local, local_tests = db.execute(
+            "SELECT COALESCE(SUM(actual),0), COALESCE(SUM(CASE WHEN mode='test' THEN actual ELSE 0 END),0) FROM tasks"
+        ).fetchone()
+        hosted, hosted_tests = hosted_totals(db)
+        if (
+            opening[0] + local + hosted + lifetime > 20 * UNIT
+            or local_tests + hosted_tests + development > UNIT
+        ):
+            raise Blocked("Insufficient remaining JudgeIQ budget for hosting.")
+        db.execute(
+            "INSERT INTO hosted_allocations VALUES(?,?,?)",
+            (allocation_id, lifetime, development),
+        )
+
+
+def settle_hosted_development(allocation_id, actual):
+    # Only call after a stopped hosted runtime's persistent test ledger is audited
+    # and its scope has been switched away from test.
+    with transaction() as db:
+        row = db.execute(
+            "SELECT development FROM hosted_allocations WHERE id=?", (allocation_id,)
+        ).fetchone()
+        if not row or not 0 <= actual <= row[0]:
+            raise Blocked("Invalid hosted development settlement.")
+        db.execute(
+            "UPDATE hosted_allocations SET development=? WHERE id=?",
+            (actual, allocation_id),
+        )
 
 
 def settle(uid, cost, *, reconcile=False):
@@ -161,13 +180,17 @@ def report():
             total += charge
             if scope == "test":
                 tests += charge
+        hosted, hosted_tests = hosted_totals(db)
+        print("Hosted allocations (USD)", hosted / UNIT)
         print(
             "Available after holds (USD)",
-            (20 * UNIT - opening[0] - total) / UNIT
+            (20 * UNIT - opening[0] - total - hosted) / UNIT
             if opening
             else "unknown opening balance",
         )
-        print("Development charges including holds (USD)", tests / UNIT)
+        print(
+            "Development charges including holds (USD)", (tests + hosted_tests) / UNIT
+        )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,7 @@
+[project]
+name = "judgeiq-hosted"
+version = "2.0.0"
+description = "JudgeIQ gives hackathon presenters rubric scores, specific feedback and a revised pitch."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = ["uagents[all]==0.26.1", "httpx==0.28.1"]
