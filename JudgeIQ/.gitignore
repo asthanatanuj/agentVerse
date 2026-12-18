@@ -1,0 +1,2 @@
+*.json
+.ruff_cache/

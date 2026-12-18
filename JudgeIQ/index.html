@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JudgeIQ · Pitch rehearsal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#18352c;font:16px/1.5 system-ui}
+main{width:min(92%,720px);margin:6vh auto}header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:2.5rem;letter-spacing:-.06em;margin:0}header span{font:700 .78rem monospace;letter-spacing:.08em}
+form,section{background:white;border:1px solid #d9dfd6;padding:clamp(16px,4vw,30px);border-radius:16px;margin:20px 0}
+textarea{width:100%;resize:vertical;font:inherit;padding:12px;border:1px solid #adbcb2;border-radius:8px;margin:8px 0}
+input{max-width:100%;accent-color:#18583e}label{display:block;margin-bottom:14px}
+button{background:#154831;color:white;font:bold 1rem system-ui;padding:14px;border:0;border-radius:8px;width:100%;cursor:pointer}
+button:disabled{opacity:.6}h2{margin:0}h3{margin:16px 0 0;text-transform:capitalize}p{margin:6px 0 12px}progress,audio{width:100%;accent-color:#22875a}small{color:#4b6659}
+</style>
+<main>
+<header><h1>JudgeIQ</h1><span>PITCH REHEARSAL</span></header>
+<form>
+<label><b>Your pitch</b>
+<textarea maxlength="16000" rows="6" placeholder="Who are you helping? Show what you built and how it works."></textarea></label>
+<label>Attach audio or video · 10 MB max<br><input type="file" accept=".mp3,.wav,.m4a,.mp4,.webm,.mov"></label>
+<label><input type="checkbox"> Include spoken feedback</label>
+<p><small>With a configured key, submissions go to Runware. Without one, text gets a local keyword estimate.</small></p>
+<button>Score my pitch</button>
+</form>
+<section hidden aria-live="polite"></section>
+</main>
+<script>
+const pick = q => document.querySelector(q), out = pick('section'), button = pick('button')
+function add(tag, text) {
+  const el = document.createElement(tag)
+  el.textContent = text
+  out.append(el)
+  return el
+}
+pick('form').onsubmit = async event => {
+  event.preventDefault()
+  button.disabled = true
+  out.hidden = false
+  out.textContent = 'Reviewing your pitch…'
+  try {
+    const pitch = {text:pick('textarea').value, spoken:pick('[type=checkbox]').checked}
+    const file = pick('[type=file]').files[0]
+    if (file) {
+      if (file.size > 1e7) throw Error('Please choose a recording under 10 MB.')
+      const kind = file.type.split('/')[0]
+      if (!['audio','video'].includes(kind)) throw Error('Choose an audio or video file.')
+      pitch[kind] = await new Promise((resolve,reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result.replace('audio/x-m4a;', 'audio/mp4;'))
+        reader.onerror = () => reject(Error('Could not read recording.'))
+        reader.readAsDataURL(file)
+      })
+    }
+    const response = await fetch('http://127.0.0.1:8017/judge',{
+      method:'POST',headers:{'Content-Type':'application/json'}, body:JSON.stringify(pitch)
+    })
+    if (!response.ok) throw Error('Agent returned HTTP ' + response.status)
+    const result = await response.json()
+    if (result.error) throw Error(result.error)
+    out.replaceChildren()
+    add('small',result.mode)
+    add('h2',result.total + ' / 100')
+    add('p',result.feedback)
+    if (result.audio_url) {
+      const player = add('audio','')
+      player.controls = true
+      player.src = result.audio_url
+    }
+    if (result.warning) add('small',result.warning)
+    for (const [name, score] of Object.entries(result.scores)) {
+      add('h3',name + ' · ' + score + '/20')
+      Object.assign(add('progress',''),{max:20,value:score})
+      add('p',result.reasons[name])
+    }
+    add('h3','Judge question')
+    add('p',result.question)
+    out.scrollIntoView({behavior:'smooth'})
+  } catch (err) {
+    out.textContent = err instanceof TypeError ? 'Check that JudgeIQ is running on port 8017.' : err.message
+  } finally { button.disabled = false }
+}
+</script>
+</html>
