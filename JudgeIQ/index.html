@@ -287,6 +287,13 @@
       <small>SIMULATED SCORE · NOT OFFICIAL</small>
       <div id="score">— / 100</div>
       <div id="metrics"></div>
+      <section id="coaching">
+        <h3>Next coaching action</h3>
+        <label>Target score <input id="coachGoal" type="number" min="1" max="100" value="85" /></label>
+        <p><small id="coachProgress">Record a pitch to set your baseline.</small></p>
+        <div id="coachAdvice"></div>
+        <button id="coachPause" type="button" hidden>Pause coaching</button>
+      </section>
       <h3 id="count">Practice history</h3>
       <div id="history"></div>
       <div id="marks"></div>

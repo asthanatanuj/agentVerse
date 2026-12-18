@@ -13,7 +13,8 @@ let config,
   clip,
   recorder,
   interval,
-  busy = false;
+  busy = false,
+  coaching;
 const players = new Map();
 async function api(path, body = {}) {
   const res = await fetch("/" + path, {
@@ -37,6 +38,7 @@ function lock(value, recording = false) {
       .querySelectorAll("#preset,#target,#custom input,#custom button")
       .forEach((el) => (el.disabled = true));
   }
+  if (coaching?.status === "paused") $("evaluate").disabled = true;
   if (attempts.length >= config?.limit)
     $("evaluate").disabled = $("record").disabled = true;
 }
@@ -335,6 +337,37 @@ function listen(root, r, kind, label) {
       }
     });
 }
+function showCoaching(plan) {
+  if (!plan) return;
+  coaching = plan;
+  $("coachGoal").value = plan.goal.target;
+  const current = plan.current_score == null ? "Awaiting a score" : plan.current_score + "/100";
+  $("coachProgress").textContent = current + " · Target " + plan.goal.target + " · " + plan.attempts_remaining + " attempts left";
+  const advice = $("coachAdvice");
+  advice.replaceChildren();
+  if (plan.weakness && plan.status !== "goal_met") node(advice, "p", "Highest-impact gap · " + plan.weakness);
+  if (plan.change) node(advice, "p", "Overall change · " + signed(plan.change.delta));
+  if (plan.status === "goal_met") node(advice, "strong", "Goal met");
+  if (plan.status === "paused") node(advice, "strong", "Paused");
+  node(advice, "p", plan.reason);
+  if (plan.status === "coaching") {
+    node(advice, "p", plan.exercise);
+    node(advice, "small", plan.success_condition);
+    if (plan.evidence.length) node(advice, "blockquote", plan.evidence[0]);
+  }
+  $("coachPause").hidden = plan.status === "blocked" || plan.status === "goal_met";
+  $("coachPause").textContent = plan.status === "paused" ? "Resume coaching" : "Pause coaching";
+}
+
+$("coachGoal").onchange = () => work("Updating coaching target…", async () => {
+  showCoaching(await api("coach", {goal: $("coachGoal").valueAsNumber}));
+  message("");
+});
+$("coachPause").onclick = () => work("Updating coaching…", async () => {
+  showCoaching(await api("coach", {paused: coaching?.status !== "paused"}));
+  message("");
+});
+
 function display(r) {
   const root = $("result");
   root.hidden = false;
@@ -452,7 +485,16 @@ $("evaluate").onclick = () =>
         reader.readAsDataURL(clip);
       });
     } else body.text = $("text").value;
-    const { result } = await api("evaluate", body);
+    $("coachProgress").textContent = "Evaluating this attempt…";
+    let response;
+    try {
+      response = await api("evaluate", body);
+    } catch (error) {
+      showCoaching(coaching);
+      throw error;
+    }
+    const { result } = response;
+    showCoaching(response.coaching);
     const cached = attempts.find((a) => a.attempt_id === result.attempt_id);
     if (!cached) attempts.push(result);
     display(cached || result);
@@ -478,7 +520,9 @@ work("Loading…", async () => {
     config.mode === "offline"
       ? "Offline · local only"
       : "Runware · billable " + config.mode;
-  attempts = (await api("history")).attempts;
+  const history = await api("history");
+  attempts = history.attempts;
+  showCoaching(history.coaching);
   const saved = attempts[0]?.rubric;
   (saved?.criteria || config.criteria).forEach(criterion);
   if (saved) {

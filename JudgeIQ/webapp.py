@@ -78,9 +78,13 @@ async def api(request):
         raise web.HTTPForbidden()
     body = await request.json()
     body["session_id"] = sid
+    if request.path == "/coach":
+        return web.json_response(await judge.update_coaching("browser", sid, body))
     if request.path == "/evaluate":
+        verdict = await judge.evaluate(judge.Pitch(**body), "browser")
+        session = judge.sessions.get(("browser", sid))
         return web.json_response(
-            (await judge.evaluate(judge.Pitch(**body), "browser")).model_dump()
+            {**verdict.model_dump(), "coaching": judge.coaching_view(session)}
         )
     if request.path == "/example-audio":
         return web.json_response(
@@ -94,7 +98,10 @@ async def api(request):
     judge.purge()
     session = judge.sessions.get(("browser", sid))
     return web.json_response(
-        {"attempts": list(session.attempts.values()) if session else []}
+        {
+            "attempts": list(session.attempts.values()) if session else [],
+            "coaching": judge.coaching_view(session),
+        }
     )
 
 
@@ -118,7 +125,7 @@ def create_app():
         app.router.add_get(path, assets)
     app.router.add_get("/health", health)
     app.router.add_post("/caption", caption)
-    for path in ("/evaluate", "/example-audio", "/history", "/delete"):
+    for path in ("/evaluate", "/example-audio", "/history", "/delete", "/coach"):
         app.router.add_post(path, api)
     return app
 

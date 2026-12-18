@@ -1,5 +1,7 @@
 """Agentverse entry point. The platform manages identity and network routing."""
 
+import os
+from urllib.parse import urlsplit
 from uuid import NAMESPACE_URL, uuid5
 
 from uagents import Agent, Context, Protocol
@@ -11,14 +13,17 @@ from uagents_core.contrib.protocols.chat import (
     chat_protocol_spec,
 )
 
+from coaching import summary
 from judge import (
     GenerateExampleRequest,
     GenerateExampleResponse,
     Pitch,
     Verdict,
+    coaching_view,
     evaluate,
     generate,
     purge,
+    sessions,
 )
 from ledger import active_storage
 
@@ -59,8 +64,57 @@ def render(verdict):
         for mark in result["criteria"]
     )
     rows.extend(result["follow_up_questions"])
+    if result.get("coaching"):
+        rows.append(summary(result["coaching"]))
     rows.append("Suggested script\n" + result["improved_script"])
     return "\n\n".join(rows)
+
+
+def chat_session(ctx, sender, live):
+    return str(uuid5(NAMESPACE_URL, sender + str(ctx.session) + str(live)))
+
+
+async def chat_answer(ctx, sender, text, request_id):
+    command = text.lower().strip("/ .!?")
+    if command in {"results", "my results", "coaching results"}:
+        candidates = [
+            sessions.get((sender, chat_session(ctx, sender, live)))
+            for live in (False, True)
+        ]
+        existing = [session for session in candidates if session and session.attempts]
+        if not existing:
+            return "No saved evaluation in this chat. Submit a pitch here to get a coaching plan."
+        return summary(
+            coaching_view(max(existing, key=lambda session: session.updated))
+        )
+    if command in {"practice", "start practice", "voice practice"}:
+        public_url = os.getenv("JUDGEIQ_VERIFIED_PRACTICE_URL", "")
+        site = urlsplit(public_url)
+        if (
+            site.scheme == "https"
+            and site.hostname
+            and not site.username
+            and not site.password
+        ):
+            return f"[Open JudgeIQ voice practice]({public_url})"
+        return "Use the JudgeIQ website to record and review a voice pitch. A public practice link has not been configured for this chat."
+    prefixes = ("/review ", "runware review:")
+    prefix = next((item for item in prefixes if text.lower().startswith(item)), "")
+    if prefix:
+        text = text[len(prefix) :].strip()
+    if not text or text.startswith("/"):
+        return "Send a pitch for a rehearsal checklist, or prefix it with Runware review: for paid coaching. Say results to read the existing plan."
+    pitch = Pitch(
+        text=text,
+        session_id=chat_session(ctx, sender, bool(prefix)),
+        request_id=request_id,
+    )
+    result = (
+        await paid(ctx, evaluate, sender, pitch)
+        if prefix
+        else await evaluate(pitch, sender)
+    )
+    return render(result)
 
 
 @chat.on_message(model=ChatMessage)
@@ -69,24 +123,7 @@ async def receive(ctx: Context, sender: str, msg: ChatMessage):
     text = msg.text().strip()
     if not text:
         return
-    prefixes = ("/review ", "runware review:")
-    prefix = next((item for item in prefixes if text.lower().startswith(item)), "")
-    use_runware = bool(prefix)
-    if prefix:
-        text = text[len(prefix) :].strip()
-    if text and not text.startswith("/"):
-        session_id = str(
-            uuid5(NAMESPACE_URL, sender + str(ctx.session) + str(use_runware))
-        )
-        pitch = Pitch(text=text, session_id=session_id, request_id=str(msg.msg_id))
-        result = (
-            await paid(ctx, evaluate, sender, pitch)
-            if use_runware
-            else await evaluate(pitch, sender)
-        )
-        answer = render(result)
-    else:
-        answer = "Paste a pitch for the rehearsal checklist. Prefix it with Runware review: for paid coaching."
+    answer = await chat_answer(ctx, sender, text, str(msg.msg_id))
     await ctx.send(
         sender, ChatMessage(content=[TextContent(text=answer), EndSessionContent()])
     )

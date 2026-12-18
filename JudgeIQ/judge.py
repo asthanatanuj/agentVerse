@@ -16,6 +16,7 @@ from uagents import Model
 import ledger
 import media
 import runware
+from coaching import DEFAULT_TARGET, choose_next_action
 from ledger import Blocked
 from offline import checklist
 from scoring import (
@@ -78,6 +79,8 @@ def digest(*values):
 @dataclass
 class Session:
     config: str = ""
+    goal: int = DEFAULT_TARGET
+    paused: bool = False
     attempts: dict = field(default_factory=dict)
     audio: dict = field(default_factory=dict)
     times: deque = field(default_factory=deque)
@@ -121,6 +124,45 @@ def delete(owner, sid):
 
 def limit():
     return max(1, min(int(os.getenv("JUDGEIQ_MAX_ATTEMPTS", "3")), 10))
+
+
+def coaching_view(session=None):
+    if session is None:
+        return choose_next_action(remaining=limit())
+    attempts = list(session.attempts.values())
+    latest = attempts[-1] if attempts else None
+    previous = attempts[-2] if len(attempts) > 1 else None
+    saved = latest.get("coaching") if latest else None
+    if saved and saved["goal"]["target"] == session.goal:
+        plan = saved.copy()
+    else:
+        plan = choose_next_action(
+            latest, previous, target=session.goal, remaining=limit() - len(attempts)
+        )
+    if session.paused:
+        plan.update(
+            status="paused",
+            action="resume",
+            reason="Practice is paused. Resume when you are ready.",
+        )
+    return plan
+
+
+async def update_coaching(owner, sid, changes):
+    target = changes.get("goal")
+    paused = changes.get("paused")
+    if "goal" in changes and (type(target) is not int or not 1 <= target <= 100):
+        raise Blocked("Set a target score from 1 to 100.")
+    if "paused" in changes and type(paused) is not bool:
+        raise Blocked("Invalid coaching pause state.")
+    session = find(owner, sid, True)
+    async with session.lock:
+        if target is not None:
+            session.goal = target
+        if paused is not None:
+            session.paused = paused
+        session.updated = time.monotonic()
+        return coaching_view(session)
 
 
 def validate_ids(req):
@@ -170,6 +212,8 @@ async def analyze(pitch, owner):
         )
         if key in session.attempts:
             return session.attempts[key]
+        if session.paused:
+            raise Blocked("Resume coaching before submitting a new attempt.")
         if len(session.attempts) >= limit():
             raise Blocked("Session attempt limit reached.")
         if online:
@@ -191,6 +235,12 @@ async def analyze(pitch, owner):
             request_id=pitch.request_id,
             mode="Runware" if online else "Offline checklist estimate",
             comparison=compare(previous[-1], data) if previous else None,
+        )
+        data["coaching"] = choose_next_action(
+            data,
+            previous[-1] if previous else None,
+            target=session.goal,
+            remaining=limit() - len(previous) - 1,
         )
         session.config = config
         session.attempts[key] = data

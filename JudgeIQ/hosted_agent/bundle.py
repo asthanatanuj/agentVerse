@@ -14,7 +14,14 @@ def stage(destination):
         shutil.copy2(here / ".avctl" / "config.toml", config)
     for name in ("agent.py", "pyproject.toml", "README.md"):
         shutil.copy2(here / name, destination / name)
-    for name in ("billing.py", "judge.py", "offline.py", "runware.py", "scoring.py"):
+    for name in (
+        "billing.py",
+        "coaching.py",
+        "judge.py",
+        "offline.py",
+        "runware.py",
+        "scoring.py",
+    ):
         shutil.copy2(here.parent / name, destination / name)
     for name in ("ledger", "media"):
         shutil.copy2(here / f"hosted_{name}.py", destination / f"{name}.py")

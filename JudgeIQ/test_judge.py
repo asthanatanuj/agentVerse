@@ -192,6 +192,8 @@ def test_dispatch_and_cache(active, monkeypatch):
         req = Pitch(audio="mock")
         a, b = await asyncio.gather(evaluate(req), evaluate(req))
         assert a.attempt_id == b.attempt_id and a.total == 75
+        assert a.result["coaching"]["criterion_id"] == "technical"
+        assert a.result["coaching"] == b.result["coaching"]
         assert (
             a.result["transcript"] == TEXT
             and a.result["improved_script"] == review()["improved_script"]
@@ -496,3 +498,108 @@ def test_hosted_budget_survives_requests(monkeypatch):
         )
     finally:
         hosted_ledger.active_storage.reset(token)
+
+
+def coaching_attempt(identifier, technical=35, **overrides):
+    raw = review(75)
+    for item in raw["criteria"]:
+        item["score"] = {"technical": technical, **overrides}.get(item["id"], 75)
+    outcome = aggregate(Review(**raw), Rubric(criteria=DEFAULT), TEXT, 30, MODEL)
+    outcome["attempt_id"] = identifier
+    return outcome
+
+
+@pytest.mark.parametrize(
+    "technical, focus, message",
+    [
+        (80, "clarity", "rose 45 points"),
+        (35, "technical", "unchanged"),
+        (32, "technical", "fell 3 points"),
+        (38, "technical", "below the 5-point threshold"),
+    ],
+)
+def test_coaching_adapts_to_comparable_criterion_changes(technical, focus, message):
+    from coaching import choose_next_action
+
+    first = coaching_attempt("first", clarity=55, delivery=10)
+    first["coaching"] = choose_next_action(first, remaining=2)
+    assert (
+        first["coaching"]["criterion_id"] == "technical"
+    )  # weighted gap beats raw delivery score
+    second = coaching_attempt("second", technical, clarity=55, delivery=10)
+    second["comparison"] = compare(first, second)
+    plan = choose_next_action(second, first, remaining=1)
+    assert plan["criterion_id"] == focus and message in plan["reason"]
+    assert plan["change"]["changes"]["technical"] == technical - 35
+    assert plan["exercise"] != first["coaching"]["exercise"]
+    assert plan["attempts_remaining"] == 1 and plan["baseline"] == "first"
+
+
+def test_coaching_respects_missing_evidence_new_baselines_and_goal():
+    from coaching import choose_next_action
+
+    high = coaching_attempt(
+        "high", 99, clarity=99, innovation=99, persuasion=99, delivery=99, coverage=99
+    )
+    assert choose_next_action(high)["status"] == "goal_met"
+    text = result(99)
+    text.update(attempt_id="text", comparison=compare(high, text))
+    missing = choose_next_action(text, high, remaining=1)
+    assert (
+        missing["action"] == "request_input" and missing["criterion_id"] == "delivery"
+    )
+    assert missing["baseline"] == "text" and missing["change"] is None
+    assert "separate baseline" in missing["reason"]
+    changed = {**high, "attempt_id": "new", "model_version": "newer"}
+    assert compare(high, changed) is None
+    assert compare(high, {**high, "rubric": {"criteria": []}}) is None
+    withheld = {
+        **high,
+        "criteria": [{**mark, "evidence": []} for mark in high["criteria"]],
+    }
+    assert choose_next_action(withheld)["action"] == "request_input"
+    assert (
+        choose_next_action(coaching_attempt("low"), remaining=0)["status"] == "blocked"
+    )
+
+
+def test_coaching_controls_and_history_do_not_evaluate(active, monkeypatch):
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from webapp import create_app
+
+    dispatch = AsyncMock(return_value={"text": json.dumps(review())})
+    monkeypatch.setattr(judge.runware, "dispatch", dispatch)
+
+    async def exercise():
+        async with TestClient(TestServer(create_app())) as client:
+            owner = str(uuid4())
+
+            async def post(path, body, sid=owner):
+                response = await client.post(
+                    path, json=body, headers={"X-JudgeIQ": sid}
+                )
+                return await response.json()
+
+            assert (await post("/coach", {"goal": 90, "paused": True}))[
+                "status"
+            ] == "paused"
+            assert (
+                "Resume coaching" in (await post("/evaluate", {"text": TEXT}))["error"]
+            )
+            assert dispatch.await_count == 0
+            assert (await post("/coach", {"paused": False}))[
+                "status"
+            ] == "awaiting_recording"
+            first = await post("/evaluate", {"text": TEXT})
+            again = await post("/evaluate", {"text": TEXT})
+            assert (
+                again["attempt_id"] == first["attempt_id"] and dispatch.await_count == 1
+            )
+            assert (await post("/history", {}))["coaching"]["goal"]["target"] == 90
+            assert (await post("/history", {}, str(uuid4())))["coaching"][
+                "latest_attempt"
+            ] is None
+            assert dispatch.await_count == 1
+
+    asyncio.run(exercise())

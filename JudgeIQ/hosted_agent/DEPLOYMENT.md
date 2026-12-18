@@ -17,7 +17,7 @@ After setting the target address below, push only the named files to the existin
 ```bash
 judgeiq_address=agent1qvayt3kxfewg2dkk8p5e5x4y3jwz4kxdr2edd0cwdf6z8sfc7kjlcj22c62
 avctl hosting stop "$judgeiq_address"
-avctl hosting push "$judgeiq_address" --file agent.py,billing.py,judge.py,ledger.py,media.py,offline.py,runware.py,scoring.py
+avctl hosting push "$judgeiq_address" --file agent.py,billing.py,coaching.py,judge.py,ledger.py,media.py,offline.py,runware.py,scoring.py
 avctl hosting start "$judgeiq_address"
 avctl hosting status "$judgeiq_address"
 avctl almanac resolve judgeiq
