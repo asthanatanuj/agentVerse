@@ -1,0 +1,23 @@
+# Local handoff notes and private workspace files
+.local/
+
+# Environment variables and secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node / logs
+node_modules/
+*.log
+
+# OS metadata
+.DS_Store
+Thumbs.db
