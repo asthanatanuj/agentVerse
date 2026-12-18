@@ -1,131 +1,416 @@
 import asyncio
 import json
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import AsyncMock
+from uuid import uuid4
 
 import httpx
 import pytest
 
-from judge import RUBRIC, Pitch, evaluate
+import judge
+import ledger
+from judge import GenerateExampleRequest, Pitch, evaluate, generate
+from ledger import Blocked
+from scoring import DEFAULT, MODEL, Review, Rubric, aggregate, compare, measure
+
+TEXT = "Students waste hours. We built a demo."
+TASK = {"model": MODEL, "taskType": "textInference"}
 
 
 @pytest.fixture(autouse=True)
-def offline(monkeypatch):
-    monkeypatch.delenv("RUNWARE_API_KEY", raising=False)
+def isolate(monkeypatch, tmp_path):
+    judge.sessions.clear()
+    monkeypatch.setattr(ledger, "DB", tmp_path / "usage.sqlite")
+    for k, v in {
+        "JUDGEIQ_PRODUCTION": "0",
+        "JUDGEIQ_LIVE_TESTS": "0",
+        "JUDGEIQ_MAX_ATTEMPTS": "3",
+        "RUNWARE_API_KEY": "test-secret",
+        "JUDGEIQ_REQUEST_LIMIT_USD": "0.63",
+        "JUDGEIQ_PRICES_VERIFIED": "1",
+        "JUDGEIQ_PRIOR_SPEND_USD": "0",
+        "JUDGEIQ_PUBLIC_VOICE_ID": "a" * 32,
+    }.items():
+        monkeypatch.setenv(k, v)
+    # Even a regression in billing configuration cannot reach the network.
+    monkeypatch.setattr(
+        httpx.AsyncClient, "send", AsyncMock(side_effect=AssertionError("No network"))
+    )
 
 
-def run(**kwargs):
-    return asyncio.run(evaluate(Pitch(**kwargs)))
+@pytest.fixture
+def active(monkeypatch):
+    monkeypatch.setenv("JUDGEIQ_LIVE_TESTS", "1")
 
 
-def test_local():
-    result = run(text="Teams waste hours.", spoken=True)
-    assert result.total == 20 and result.warning and result.mode.startswith("Local")
-    assert result.scores.keys() == RUBRIC.keys()
+def review(score=75):
+    return {
+        "transcript": TEXT,
+        "criteria": [
+            {
+                "id": c["id"],
+                "score": score,
+                "status": "assessed",
+                "evidence": ["Students"],
+                "feedback": "Quantify the delay.",
+            }
+            for c in DEFAULT
+        ],
+        "strengths": ["Specific user."],
+        "improvements": ["Show a demo."],
+        "follow_up_questions": ["Who pays?"],
+        "improved_script": "We built a demo. Students waste hours.",
+        "confirm": ["Verify duration."],
+    }
+
+
+def result(score=75, seconds=None):
+    return aggregate(
+        Review(**review(score)), Rubric(criteria=DEFAULT), TEXT, seconds, MODEL
+    )
+
+
+def test_weighted():
+    r = review()
+    r["criteria"][0]["score"] = 0
+    data = aggregate(Review(**r), Rubric(criteria=DEFAULT), TEXT, None, MODEL)
+    assert data["overall_score"] == 54 and data["assessed_weight_pct"] == 90
+    assert data["provisional"] and data["criteria"][4]["score"] is None
+    assert data["delivery"]["wpm"] is data["delivery"]["filler_count"] is None
+    assert measure("um like uh erm summer", 30)["filler_count"] == 3
+    assert measure("one two three", 30)["wpm"] == 6
+
+
+def test_unsupported_evidence():
+    r = review()
+    for m in r["criteria"]:
+        m["evidence"] = ["invented"]
+    data = aggregate(Review(**r), Rubric(criteria=DEFAULT), TEXT, 10, MODEL)
+    assert data["overall_score"] is None and data["assessed_weight_pct"] == 0
+    assert (
+        all(not m["evidence"] for m in data["criteria"])
+        and "unsupported" in data["warnings"][-1]
+    )
+
+
+@pytest.mark.parametrize("bad", [-1, 101, True, 1.5, "42", None])
+def test_invalid_marks(bad):
+    with pytest.raises(ValueError):
+        Review(**review(bad))
+
+
+def test_bad_ids_and_rewrite():
+    r = review()
+    r["criteria"][0]["id"] = "unknown"
+    with pytest.raises(ValueError):
+        aggregate(Review(**r), Rubric(criteria=DEFAULT), TEXT, None, MODEL)
+    r = review()
+    r["improved_script"] = "Revenue rose 30%."
+    with pytest.raises(ValueError):
+        aggregate(Review(**r), Rubric(criteria=DEFAULT), TEXT, None, MODEL)
+
+
+@pytest.mark.parametrize("delta", [-11, 0, 11])
+def test_comparison(delta):
+    old = result()
+    new = result(75 + delta)
+    diff = compare(old, new)
+    assert diff["delta"] == delta and set(diff["changes"].values()) == {delta}
+    for field in (
+        "modality",
+        "model_version",
+        "prompt_version",
+        "rubric",
+        "rubric_version",
+    ):
+        assert compare(old, {**new, field: "changed"}) is None
+    new["criteria"][0]["score"] = None
+    assert compare(old, new) is None
 
 
 @pytest.mark.parametrize(
     "args",
     [
         {},
-        {"text": " " * 5},
+        {"audio": "http://127.0.0.1/a"},
+        {"audio": "https://key@site.org/a"},
+        {"audio": "data:audio/wav;base64,!!!!"},
+        {"audio": "data:audio/wav;base64," + "a" * 13_333_337},
+        {"text": "test", "video": "bad"},
         {"text": "a" * 16001},
-        {"video": "file:///tmp/demo"},
-        {"audio": "data:audio/wav;base64,!"},
-        {"video": "https://example.org/demo", "audio": "https://example.org/demo"},
+        {"text": TEXT, "rubric": []},
+        {"text": TEXT, "rubric": [DEFAULT[0]]},
+        {"text": TEXT, "rubric": [DEFAULT[0]] * 4},
     ],
+    ids=[str(i) for i in range(10)],
 )
 def test_invalid(args):
-    assert run(**args).error
+    assert asyncio.run(evaluate(Pitch(**args))).error
 
 
-def test_media_requires_key():
-    assert "key missing" in run(audio="https://example.org/file.mp3").error
+def test_limits_and_deletion():
+    req = Pitch(text=TEXT)
+
+    async def exercise():
+        for i in range(3):
+            req.text = str(i)
+            assert not (await evaluate(req)).error
+        req.text = "4"
+        assert "limit" in (await evaluate(req)).error
+        req.target_seconds = 90
+        assert "locked" in (await evaluate(req)).error
+        judge.delete("local", req.session_id)
+        assert not judge.sessions
+
+    asyncio.run(exercise())
 
 
-@pytest.fixture
-def online(monkeypatch):
-    monkeypatch.setenv("RUNWARE_API_KEY", "private-test")
-    mock = AsyncMock()
-    monkeypatch.setattr(httpx.AsyncClient, "post", mock)
-    return mock
+def test_dispatch_and_cache(active, monkeypatch):
+    calls = []
+
+    async def send(self, request, **kwargs):
+        body = json.loads(request.content)[0]
+        calls.append(body)
+        assert (
+            body["includeCost"]
+            and request.headers["Authorization"] == "Bearer test-secret"
+        )
+        payload = {"taskUUID": body["taskUUID"], "cost": 0.0001}
+        if body["taskType"] == "textInference":
+            assert body["outputFormat"] == "JSON" and body["includeUsage"]
+            assert body["inputs"]["audios"][0].startswith("data:audio/mpeg")
+            payload["text"] = json.dumps(review())
+        else:
+            payload["audioBase64Data"] = "YWJj"
+        return httpx.Response(200, request=request, json={"data": [payload]})
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", send)
+    monkeypatch.setattr(judge.media, "decode", lambda uri: b"a" * 64000)
+    monkeypatch.setattr(judge.media, "mp3", lambda *a: b"mp3")
+
+    async def exercise():
+        req = Pitch(audio="mock")
+        a, b = await asyncio.gather(evaluate(req), evaluate(req))
+        assert a.attempt_id == b.attempt_id and a.total == 75
+        assert (
+            a.result["transcript"] == TEXT
+            and a.result["improved_script"] == review()["improved_script"]
+        )
+        assert a.result["delivery"]["duration_seconds"] == 2
+        speech = GenerateExampleRequest(
+            session_id=req.session_id, attempt_id=a.attempt_id
+        )
+        x, y = await asyncio.gather(generate(speech), generate(speech))
+        assert x.audio == y.audio and x.audio.endswith("YWJj")
+        assert (await generate(speech, "other")).error
+        judge.delete("local", req.session_id)
+        assert (await generate(speech)).error
+        assert len(calls) == 2 and "secret" not in a.model_dump_json()
+
+    asyncio.run(exercise())
 
 
-def response(data, status=200):
-    return httpx.Response(
-        status,
-        json={"data": [data]},
-        request=httpx.Request("POST", "https://api.runware.ai/v1"),
-    )
+def test_pending_timeout(active, monkeypatch):
+    send = AsyncMock(side_effect=httpx.ReadTimeout("test-secret"))
+    monkeypatch.setattr(httpx.AsyncClient, "send", send)
+    req = Pitch(text=TEXT)
+    for _ in range(2):
+        r = asyncio.run(evaluate(req))
+        assert r.error and "secret" not in r.error
+    assert send.await_count == 1
+    with pytest.raises(Blocked):
+        ledger.reserve("another", TASK)
 
 
-def review():
-    return {
-        "marks": {key: {"score": 13, "reason": "Some evidence"} for key in RUBRIC},
-        "feedback": "Show usage.",
-        "question": "How many users?",
-    }
+@pytest.mark.parametrize("case", ["invalid", "mismatch", "missing", "rate", "empty"])
+def test_provider_errors(case, active, monkeypatch):
+    async def send(self, request, **kwargs):
+        uid = json.loads(request.content)[0]["taskUUID"]
+        row = {
+            "taskUUID": "wrong" if case == "mismatch" else uid,
+            "text": "invalid",
+            "cost": 0.01,
+        }
+        if case == "missing":
+            del row["cost"]
+        return httpx.Response(
+            429 if case == "rate" else 200,
+            request=request,
+            json={"data": [] if case == "empty" else [row]},
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", send)
+    assert asyncio.run(evaluate(Pitch(text=TEXT))).error
+    if case != "invalid":
+        with pytest.raises(Blocked):
+            ledger.reserve("next", TASK)
 
 
-@pytest.mark.parametrize(
-    "kind,value",
-    [
-        ("audio", "data:audio/wav;base64,YQ=="),
-        ("video", "https://example.org/demo.mp4"),
-    ],
-)
-def test_pipeline(online, kind, value):
-    online.side_effect = [
-        response({"text": json.dumps(review())}),
-        response({"audioURL": "https://example.org/result.mp3"}),
-    ]
-    result = run(**{kind: value}, spoken=True)
-    assert result.total == 65 and result.audio_url.endswith(".mp3")
-    text, speech = [call.kwargs["json"][0] for call in online.call_args_list]
-    assert text["inputs"] == {kind + "s": [value]}
-    assert text["model"] == "google:gemini@3-flash"
-    assert "65 out of 100" in speech["speech"]["text"]
-    assert speech["model"] == "fishaudio:s2.1@pro"
+def test_poll(active, monkeypatch):
+    tasks = []
 
+    async def send(self, request, **kwargs):
+        body = json.loads(request.content)[0]
+        tasks.append(body)
+        row = (
+            {"taskUUID": body["taskUUID"], "status": "processing"}
+            if len(tasks) == 1
+            else {
+                "taskUUID": body["taskUUID"],
+                "cost": 0.001,
+                "text": json.dumps(review()),
+            }
+        )
+        return httpx.Response(200, request=request, json={"data": [row]})
 
-@pytest.mark.parametrize("score", [-1, 21, True, 2.5, "20"])
-def test_bad_score(online, score):
-    data = review()
-    data["marks"]["problem"]["score"] = score
-    online.return_value = response({"text": json.dumps(data)})
-    assert run(text="pitch").error
-
-
-def test_poll_and_speech_failure(online, monkeypatch):
+    monkeypatch.setattr(httpx.AsyncClient, "send", send)
     monkeypatch.setattr(asyncio, "sleep", AsyncMock())
-    online.side_effect = [
-        response({"status": "processing"}),
-        response({"text": json.dumps(review())}),
-        response({}, 401),
-    ]
-    result = run(text="pitch", spoken=True)
-    assert (
-        result.total == 65
-        and "401" in result.warning
-        and "private-test" not in result.warning
-    )
-    first, poll, _ = [call.kwargs["json"][0] for call in online.call_args_list]
-    assert poll == {"taskType": "getResponse", "taskUUID": first["taskUUID"]}
+    assert asyncio.run(evaluate(Pitch(text=TEXT))).total == 75
+    assert tasks[1] == {"taskType": "getResponse", "taskUUID": tasks[0]["taskUUID"]}
 
 
-def test_failure(online):
-    online.side_effect = httpx.ReadTimeout("private-test")
-    assert run(text="pitch").error == "Runware timed out."
+def test_budget_concurrency(active):
+    def reserve(i):
+        try:
+            return ledger.reserve(str(i), TASK)
+        except Blocked:
+            return None
+
+    with ThreadPoolExecutor(8) as pool:
+        ids = list(filter(None, pool.map(reserve, range(8))))
+    assert len(ids) == 1
+    ledger.settle(ids[0], 0.5)
+    with pytest.raises(Blocked):
+        ledger.reserve("next", TASK)
 
 
-def test_chat(monkeypatch):
-    from agent import ChatAcknowledgement, ChatMessage, TextContent, receive
+@pytest.mark.parametrize("prior", ["", "-1", "NaN", "19.99", "20", "21"])
+def test_prior(active, monkeypatch, prior):
+    monkeypatch.setenv("JUDGEIQ_PRIOR_SPEND_USD", prior)
+    with pytest.raises(Blocked):
+        ledger.reserve("one", TASK)
+
+
+def test_guards(monkeypatch):
+    with pytest.raises(Blocked):
+        ledger.reserve("one", TASK)
+    monkeypatch.setenv("JUDGEIQ_LIVE_TESTS", "1")
+    with pytest.raises(Blocked):
+        ledger.reserve("one", {**TASK, "model": "other"})
+    monkeypatch.setenv("JUDGEIQ_REQUEST_LIMIT_USD", "0.1")
+    with pytest.raises(Blocked):
+        ledger.reserve("one", TASK)
+    monkeypatch.setenv("JUDGEIQ_REQUEST_LIMIT_USD", "0.63")
+    monkeypatch.setattr(ledger, "DB", ledger.DB.parent)
+    with pytest.raises(Blocked):
+        ledger.reserve("one", TASK)
+
+
+def test_protocol():
+    from agent import ChatAcknowledgement, ChatMessage, TextContent, receive, score
 
     ctx = AsyncMock()
-    message = ChatMessage(content=[TextContent(text="Teams waste hours.")])
-    asyncio.run(receive(ctx, "sender", message))
-    ack, reply = [call.args[1] for call in ctx.send.await_args_list]
+    ctx.session = uuid4()
+    msg = ChatMessage(content=[TextContent(text=TEXT)])
+    asyncio.run(receive(ctx, "agent", msg))
+    ack, response = [call.args[1] for call in ctx.send.await_args_list]
     assert (
-        isinstance(ack, ChatAcknowledgement)
-        and ack.acknowledged_msg_id == message.msg_id
+        isinstance(ack, ChatAcknowledgement) and ack.acknowledged_msg_id == msg.msg_id
     )
-    assert "20/100" in reply.text()
+    assert "simulated" in response.text()
+    for req in [Pitch(), Pitch(text=TEXT)]:
+        asyncio.run(score(ctx, "agent", req))
+        reply = ctx.send.await_args.args[1]
+        assert reply.request_id == req.request_id and bool(reply.error) == (
+            not req.text
+        )
+
+
+def test_recovery_only_polls_original(active, monkeypatch):
+    from reconcile import recover
+
+    uid = ledger.reserve("first", TASK)
+    with pytest.raises(Blocked):
+        ledger.settle(uid, None)
+
+    async def send(self, request, **kwargs):
+        assert json.loads(request.content) == [
+            {"taskType": "getResponse", "taskUUID": uid}
+        ]
+        return httpx.Response(
+            200,
+            request=request,
+            json={"data": [{"taskUUID": uid, "status": "success", "cost": 0.001}]},
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", send)
+    asyncio.run(recover(uid))
+    with pytest.raises(Blocked):
+        ledger.reserve("first", TASK)
+    assert ledger.reserve("different", TASK) != uid
+
+
+def test_browser_api_isolation(active, monkeypatch):
+    from aiohttp.test_utils import TestClient, TestServer
+
+    import runware
+    from webapp import create_app
+
+    provider = AsyncMock(
+        side_effect=[{"text": json.dumps(review())}, Blocked("Speech unavailable")]
+    )
+    monkeypatch.setattr(runware, "dispatch", provider)
+
+    async def exercise():
+        async with TestClient(TestServer(create_app())) as client:
+
+            async def post(path, sid, **args):
+                async with client.post(
+                    "/" + path, json=args, headers={"X-JudgeIQ": sid}
+                ) as response:
+                    return await response.json()
+
+            sid = str(uuid4())
+            assert not (await post("history", sid))["attempts"]
+            assert provider.await_count == 0
+            result = await post("evaluate", sid, text=TEXT)
+            assert result["result"]["improved_script"] == review()["improved_script"]
+            assert "test-secret" not in json.dumps(result)
+            second = str(uuid4())
+            assert not (await post("history", second))["attempts"]
+            assert (
+                await post("example-audio", second, attempt_id=result["attempt_id"])
+            )["error"]
+            assert (await post("example-audio", sid, attempt_id=result["attempt_id"]))[
+                "error"
+            ]
+            assert (await post("history", sid))["attempts"][0]["transcript"] == TEXT
+            await post("delete", sid)
+            assert not (await post("history", sid))["attempts"]
+            assert provider.await_count == 2
+
+    asyncio.run(exercise())
+
+
+def test_missing_cost_lock(active):
+    uid = ledger.reserve("request", TASK)
+    with pytest.raises(Blocked):
+        ledger.settle(uid, None)
+    with ledger.transaction() as db:
+        assert db.execute("SELECT reserved,actual,status FROM tasks").fetchone() == (
+            622592000,
+            None,
+            "unknown",
+        )
+    with pytest.raises(Blocked):
+        ledger.reserve("different", TASK)
+
+
+def test_prior_cannot_reset(active, monkeypatch):
+    monkeypatch.setenv("JUDGEIQ_PRIOR_SPEND_USD", "19.35")
+    ledger.settle(ledger.reserve("one", TASK), 0.05)
+    with pytest.raises(Blocked):
+        ledger.reserve("two", TASK)
+    monkeypatch.setenv("JUDGEIQ_PRIOR_SPEND_USD", "0")
+    with pytest.raises(Blocked):
+        ledger.reserve("three", TASK)

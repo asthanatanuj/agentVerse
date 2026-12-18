@@ -1,6 +1,7 @@
 import os
 import secrets
 from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
 
 from dotenv import load_dotenv
 from uagents import Agent, Context, Protocol
@@ -12,15 +13,29 @@ from uagents_core.contrib.protocols.chat import (
     chat_protocol_spec,
 )
 
-from judge import Pitch, Verdict, evaluate
+from judge import (
+    GenerateExampleRequest,
+    GenerateExampleResponse,
+    Pitch,
+    Verdict,
+    evaluate,
+    generate,
+    purge,
+)
+from ledger import mode
 
-scoring = Protocol(name="JudgeIQ", version="1.0.0")
+scoring = Protocol(name="JudgeIQ", version="2.0.0")
 chat = Protocol(spec=chat_protocol_spec)
 
 
 @scoring.on_message(model=Pitch, replies={Verdict})
 async def score(ctx: Context, sender: str, msg: Pitch):
-    await ctx.send(sender, await evaluate(msg))
+    await ctx.send(sender, await evaluate(msg, sender))
+
+
+@scoring.on_message(model=GenerateExampleRequest, replies={GenerateExampleResponse})
+async def speak(ctx: Context, sender: str, msg: GenerateExampleRequest):
+    await ctx.send(sender, await generate(msg, sender))
 
 
 async def rest(ctx: Context, msg: Pitch):
@@ -30,12 +45,17 @@ async def rest(ctx: Context, msg: Pitch):
 def render(result):
     if result.error:
         return result.error
-    rows = [f"{result.mode} · {result.total}/100"]
+    r = result.result
+    rows = [
+        f"{result.mode} · simulated {result.total if result.total is not None else 'unverified'}/100 · {r['assessed_weight_pct']}% assessed"
+    ]
     rows.extend(
-        f"{k.title()} {v}/20 — {result.reasons[k]}" for k, v in result.scores.items()
+        f"{m['id']} {m['score'] if m['score'] is not None else 'unverified'} — {m['feedback']}"
+        for m in r["criteria"]
     )
-    rows.extend([result.feedback, result.question, result.audio_url, result.warning])
-    return "\n\n".join(filter(None, rows))
+    rows.extend(r["follow_up_questions"])
+    rows.append("Suggested script · " + r["improved_script"])
+    return "\n\n".join(rows)
 
 
 @chat.on_message(model=ChatMessage)
@@ -44,18 +64,15 @@ async def receive(ctx: Context, sender: str, msg: ChatMessage):
     text = msg.text().strip()
     if not text and any(isinstance(item, EndSessionContent) for item in msg.content):
         return
-    spoken = text.startswith("/speak ")
-    text = text.removeprefix("/speak ").strip()
-    if text:
-        field, _, value = text.partition(" ")
-        args = (
-            {field[1:]: value.strip()}
-            if field in ("/audio", "/video")
-            else {"text": text}
+    if text and not text.startswith(("/audio", "/video", "/speak")):
+        sid = str(uuid5(NAMESPACE_URL, sender + str(ctx.session)))
+        reply = render(
+            await evaluate(
+                Pitch(text=text, session_id=sid, request_id=str(msg.msg_id)), sender
+            )
         )
-        reply = render(await evaluate(Pitch(**args, spoken=spoken)))
     else:
-        reply = "Paste your pitch or send /audio or /video followed by a direct HTTPS link. Prefix with /speak for voice feedback."
+        reply = "Paste a pitch for simulated coaching. For a recording or narration use the structured Pitch or GenerateExampleRequest protocol. External URLs are disabled."
     await ctx.send(
         sender, ChatMessage(content=[TextContent(text=reply), EndSessionContent()])
     )
@@ -87,7 +104,13 @@ def main():
         report_events=False,
         mark_inactive_on_shutdown=mailbox,
     )
-    agent.on_rest_post("/judge", Pitch, Verdict)(rest)
+    if mode() == "offline":
+        agent.on_rest_post("/judge", Pitch, Verdict)(rest)
+
+    @agent.on_interval(period=60)
+    async def sweep(ctx: Context):
+        purge()
+
     agent.include(scoring, publish_manifest=mailbox)
     agent.include(chat, publish_manifest=mailbox)
 

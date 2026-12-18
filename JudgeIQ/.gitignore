@@ -1,2 +1,10 @@
 *.json
 .ruff_cache/
+.private/
+*.sqlite*
+*.wav
+*.mp3
+*.m4a
+*.webm
+*.aiff
+*.bin

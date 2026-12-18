@@ -19,6 +19,8 @@ def test_signed_request():
     env = dict(
         os.environ,
         JUDGEIQ_MAILBOX="0",
+        JUDGEIQ_PRODUCTION="0",
+        JUDGEIQ_LIVE_TESTS="0",
         RUNWARE_API_KEY="",
         JUDGEIQ_SEED="",
         JUDGEIQ_PORT=str(port),
@@ -60,7 +62,7 @@ def test_signed_request():
                 env=env,
                 timeout=15,
             )
-            assert json.loads(output) == response.json()
-            assert response.json()["total"] == 20
+            assert json.loads(output)["scores"] == response.json()["scores"]
+            assert response.json()["total"] == 6
         finally:
             agent.terminate()
