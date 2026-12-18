@@ -48,7 +48,9 @@ def bound(task):
     ):
         return 1048576 * 500 + 65536 * 1500
     if task["model"] == VOICE_MODEL and task["taskType"] == "audioInference":
-        return len(task["speech"]["text"].encode()) * 16050
+        exact = len(task["speech"]["text"].encode()) * 16050
+        # Runware reports USD rounded to microdollars.
+        return ((exact + 999) // 1000) * 1000
     raise Blocked("Unknown model price.")
 
 

@@ -414,3 +414,12 @@ def test_prior_cannot_reset(active, monkeypatch):
     monkeypatch.setenv("JUDGEIQ_PRIOR_SPEND_USD", "0")
     with pytest.raises(Blocked):
         ledger.reserve("three", TASK)
+
+
+def test_voice_reservation_covers_provider_rounding(active):
+    from runware import speech_task
+
+    task = speech_task("x" * 353, "a" * 32)
+    assert ledger.bound(task) == 5666000
+    ledger.settle(ledger.reserve("rounded-speech", task), "0.005666")
+    assert ledger.reserve("subsequent-analysis", TASK)

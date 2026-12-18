@@ -35,3 +35,19 @@ uv run --no-project --with playwright --with-requirements requirements.txt pytho
 - Live Gemini audio ingestion, structured output, provider cost reporting, public Fish voice access, audio playback and revised live score are unverified. No funded key, verified public voice, previous spend or explicit live-test switch was supplied. The documented API accepts audio references and base64. Exact account limits and acceptance of inline MP3 data URIs still need live confirmation.
 - Real microphone and personal review are pending. Automated Chrome used a synthetic microphone. Offline Whisper can misrecognize speech. Checklist scores and extractive rewrites are limited approximations.
 - External Fetch.ai invocation, Agentverse registration, ASI:One discovery and organizer eligibility checks are pending. BAND and Finch remain unimplemented. No third-agent or sponsor claims. Keep publication disabled until personal testing and separate approval.
+
+## Authorized Runware smoke test
+
+The operator confirmed $0 in prior JudgeIQ spending. The live test used synthetic speech and the $1 development limit. Gemini transcribed both clips and returned valid scorecards. The two independent scores were 33 and 46. A same-session live comparison was unverified because the task details endpoint redacted the first review. Offline comparison tests still pass.
+
+| Provider task | Actual charge |
+|---|---:|
+| First audio analysis | $0.001419 |
+| First narration, settled after billing rounding | $0.005666 |
+| Revised audio analysis | $0.001639 |
+| Revised narration | $0.005746 |
+| Total | $0.014470 |
+
+Runware rounded the first speech charge up to the nearest microdollar. The ledger held it for review. The charge was matched to the original task and reconciled. Task details redacted the first audio. The revised pitch's narration returned a 24.566712-second MP3 and replay reused the cached output. The ledger now rounds speech reservations up to the next microdollar. The updated suite passed 46 tests.
+
+Remaining development allowance after these tasks was $0.985530. Remaining lifetime allocation was $19.985530. Live personal testing and external discovery remain pending.
