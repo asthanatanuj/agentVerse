@@ -1,0 +1,21 @@
+{
+  "name": "AgentVerse Winterhack (team-configured rules)",
+  "official": false,
+  "source_note": "Derived from the team's project plan, not confirmed by organizers. Edit this file when organizers confirm.",
+  "deadline": "2026-12-18T18:00:00-08:00",
+  "require_public_repo": true,
+  "min_agents": 3,
+  "min_purchased_integrations": 3,
+  "purchased_integrations_candidates": [2, 3],
+  "purchased_note": "Event listing conflicts between two and three purchased creations; plan for three until confirmed.",
+  "require_distinct_creators": true,
+  "forbid_committed_secret_files": true,
+  "secret_file_patterns": ["^\\.env$", "\\.pem$", "^id_rsa", "\\.key$", "seed.*\\.txt$"],
+  "max_video_seconds": null,
+  "min_video_seconds": null,
+  "required_video_content": [
+    "A working demonstration of each submitted agent",
+    "At least one real call between agents",
+    "The marketplace listing or agent addresses"
+  ]
+}

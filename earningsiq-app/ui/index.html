@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EarningsIQ — earnings to valuation</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f1f3f6; --border:#e3e6eb;
+  --text-primary:#191919; --text-secondary:#666666; --text-muted:#8a8f98;
+  --accent:#257de0; --accent-ink:#1a63b8;
+  --series-after:#257de0; --series-before:#b9c0ca; --grid:#e8ebef;
+  --good:#0f7a2a; --bad:#c23234; --warn-bg:#fff6e0; --warn-ink:#7a5200;
+  --radius:12px; --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#111214; --surface-1:#191919; --surface-2:#222326; --border:#2e3034;
+    --text-primary:#efefef; --text-secondary:#9c9c9c; --text-muted:#7c8088;
+    --accent:#338ced; --accent-ink:#6aaaf2;
+    --series-after:#338ced; --series-before:#55595f; --grid:#2a2c30;
+    --good:#3fbf5f; --bad:#ef6b6c; --warn-bg:#2d2410; --warn-ink:#f0c56a;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 20px 64px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff;font-weight:700}
+.brand h1{font-size:20px;margin:0;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--text-secondary);font-size:13px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-secondary)}
+.pill b{font-weight:600;color:var(--text-primary)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--text-muted)}
+.dot.on{background:var(--good)} .dot.off{background:var(--bad)}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 4px;letter-spacing:-.005em}
+.card .sub{color:var(--text-secondary);font-size:13px;margin:0 0 14px}
+.form-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+label{display:block;font-size:12px;color:var(--text-secondary);margin-bottom:4px;font-weight:500}
+input[type=text],input[type=number],textarea{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;
+  background:var(--surface-1);color:var(--text-primary);font:inherit}
+input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+textarea{min-height:84px;resize:vertical;font-size:13px}
+.f-ticker{width:140px} .f-price{width:150px}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-primary);padding-bottom:9px;cursor:pointer}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);padding:9px 14px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;padding:9px 20px}
+button.primary:disabled{opacity:.6;cursor:wait}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chip{font-size:12px;padding:4px 10px;border-radius:999px}
+details{margin-top:14px} summary{cursor:pointer;color:var(--accent-ink);font-size:13px;font-weight:500}
+.grid3{display:grid;grid-template-columns:90px repeat(3,1fr);gap:8px;align-items:center;margin-top:10px;max-width:520px}
+.grid3 span{font-size:12px;color:var(--text-secondary)}
+.adv{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+@media (max-width:760px){.adv{grid-template-columns:1fr}}
+.banner{border-radius:var(--radius);padding:16px 20px;margin-bottom:16px;background:var(--surface-1);border:1px solid var(--border);border-left:4px solid var(--accent)}
+.banner .co{font-size:13px;color:var(--text-secondary)}
+.banner .hl{font-size:20px;font-weight:650;letter-spacing:-.01em;margin-top:2px}
+.banner .mode{font-size:12px;color:var(--text-muted);margin-top:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.kpi{background:var(--surface-2);border-radius:10px;padding:14px}
+.kpi .k{font-size:12px;color:var(--text-secondary);font-weight:500}
+.kpi .v{font-size:22px;font-weight:650;letter-spacing:-.01em;margin:2px 0 6px;font-variant-numeric:tabular-nums}
+.chg{font-size:12px;margin-right:10px;font-variant-numeric:tabular-nums;color:var(--text-secondary)}
+.chg .up{color:var(--good)} .chg .dn{color:var(--bad)}
+.src{font-size:11px;color:var(--text-muted);margin-top:6px}
+.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--warn-bg);color:var(--warn-ink);margin-left:4px;font-weight:500}
+.badge.ok{background:transparent;border:1px solid var(--border);color:var(--text-secondary)}
+.note{font-size:13px;color:var(--text-secondary);margin-top:12px}
+.two{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+blockquote{margin:6px 0 0;padding:8px 12px;border-left:3px solid var(--border);color:var(--text-secondary);font-size:13px;background:var(--surface-2);border-radius:0 8px 8px 0}
+.g-item{padding:10px 0;border-top:1px solid var(--border)} .g-item:first-child{border-top:0;padding-top:0}
+.g-head{font-size:14px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--text-secondary);font-weight:500;font-size:12px;padding:8px 8px;border-bottom:1px solid var(--border)}
+td{padding:8px 8px;border-bottom:1px solid var(--border)} td.r,th.r{text-align:right}
+.steps{margin:0;padding-left:18px;font-size:14px} .steps li{margin:3px 0}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text-secondary);margin:4px 0 6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chart{position:relative}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--text-secondary);font-size:11px}
+.chart .val{fill:var(--text-primary);font-size:11px;font-weight:600}
+.tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);box-shadow:0 4px 12px rgba(0,0,0,.12);
+  border-radius:8px;padding:8px 10px;font-size:12px;display:none;white-space:nowrap;z-index:5}
+.big{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.err{background:var(--warn-bg);color:var(--warn-ink);border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.muted{color:var(--text-muted)} .hidden{display:none}
+a{color:var(--accent-ink)}
+footer{font-size:12px;color:var(--text-muted);margin-top:20px}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">IQ</div>
+      <div><h1>EarningsIQ</h1><p>New earnings in, updated valuation out. Every number cited to an SEC filing.</p></div>
+    </div>
+    <div class="pills" id="pills"><span class="pill">Checking setup…</span></div>
+  </header>
+
+  <section class="card">
+    <h2>Analyze a company</h2>
+    <p class="sub">Live mode reads SEC EDGAR. Offline demo uses saved real SEC figures (Apple, NVIDIA) and needs no internet.</p>
+    <form id="form" class="form-row" autocomplete="off">
+      <div class="f-ticker"><label for="ticker">Ticker</label><input id="ticker" type="text" placeholder="AAPL" required></div>
+      <div class="f-price"><label for="price">Current price ($, optional)</label><input id="price" type="number" step="0.01" min="0" placeholder="for reverse DCF"></div>
+      <label class="toggle"><input id="demo" type="checkbox"> Offline demo</label>
+      <label class="toggle"><input id="explain" type="checkbox"> AI explanation</label>
+      <button class="primary" id="go" type="submit">Analyze</button>
+    </form>
+    <div class="chips">
+      <span class="muted" style="font-size:12px;align-self:center">Try:</span>
+      <button class="chip" data-t="NVDA" data-demo="1">NVDA · offline</button>
+      <button class="chip" data-t="AAPL" data-demo="1">AAPL · offline</button>
+      <button class="chip" data-t="AAPL">AAPL · live</button>
+      <button class="chip" data-t="MSFT">MSFT · live</button>
+    </div>
+    <details>
+      <summary>Advanced: assumptions, press release, prior guidance</summary>
+      <div class="grid3">
+        <span></span><span>Growth %</span><span>WACC %</span><span>Terminal %</span>
+        <span>Bear</span><input data-c="bear" data-k="growth" type="number" step="0.1" placeholder="2.0"><input data-c="bear" data-k="wacc" type="number" step="0.1" placeholder="11.0"><input data-c="bear" data-k="terminal" type="number" step="0.1" placeholder="1.5">
+        <span>Base</span><input data-c="base" data-k="growth" type="number" step="0.1" placeholder="7.0"><input data-c="base" data-k="wacc" type="number" step="0.1" placeholder="9.0"><input data-c="base" data-k="terminal" type="number" step="0.1" placeholder="2.5">
+        <span>Bull</span><input data-c="bull" data-k="growth" type="number" step="0.1" placeholder="12.0"><input data-c="bull" data-k="wacc" type="number" step="0.1" placeholder="8.0"><input data-c="bull" data-k="terminal" type="number" step="0.1" placeholder="3.0">
+      </div>
+      <p class="note" style="margin-top:6px">Blank = default. A case you set here is locked: guidance won't change it.</p>
+      <div class="adv">
+        <div><label for="press">Earnings release or call transcript (optional)</label>
+          <textarea id="press" placeholder="Paste text with management's outlook. Without it, live mode reads the latest 8-K Item 2.02 press release."></textarea></div>
+        <div><label for="prior">Prior guidance JSON for the scorecard (optional)</label>
+          <textarea id="prior" placeholder='[{"metric":"revenue","period_type":"quarter","low":111.7e9,"high":113.7e9,"quote":"…","target_end":"2026-09-26"}]'></textarea></div>
+      </div>
+    </details>
+  </section>
+
+  <div id="error" class="err hidden"></div>
+  <div id="results" class="hidden"></div>
+
+  <footer>Educational research, not investment advice. Scenario values are model outputs under stated assumptions, not forecasts or price targets.
+  Reported figures come from SEC XBRL data; guidance quotes are verified word for word against the source text.</footer>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = v => { if (v == null) return "n/a"; const a = Math.abs(v);
+  for (const [d, s] of [[1e12,"T"],[1e9,"B"],[1e6,"M"]]) if (a >= d) return "$" + (v/d).toLocaleString(undefined,{maximumFractionDigits:2,minimumFractionDigits:2}) + s;
+  return "$" + v.toLocaleString(undefined,{maximumFractionDigits:2}); };
+const share = v => v == null ? "n/a" : "$" + v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const frac = v => v == null ? "n/a" : (v*100).toFixed(1) + "%";
+const chg = (v, unit="%") => { if (v == null) return '<span class="muted">n/a</span>';
+  const up = v >= 0; return `<span class="${up?"up":"dn"}">${up?"▲":"▼"} ${Math.abs(v).toFixed(1)}${unit}</span>`; };
+let last = null;
+
+async function loadStatus(){
+  try{
+    const s = await (await fetch("/api/status")).json();
+    $("#pills").innerHTML =
+      `<span class="pill"><span class="dot ${s.runware?"on":"off"}"></span>Runware <b>${s.runware?"connected":"no key"}</b></span>` +
+      `<span class="pill"><span class="dot ${s.sec_user_agent_set?"on":"off"}"></span>SEC user agent <b>${s.sec_user_agent_set?"set":"not set"}</b></span>` +
+      `<span class="pill">Offline snapshots: <b>${s.snapshots.join(", ")}</b></span>`;
+  }catch(e){ $("#pills").innerHTML = '<span class="pill">Server not reachable</span>'; }
+}
+
+function payload(){
+  const assumptions = {};
+  document.querySelectorAll("[data-c]").forEach(i => { if (i.value !== "") {
+    (assumptions[i.dataset.c] ??= {})[i.dataset.k] = parseFloat(i.value) / 100; }});
+  let prior = null; const pt = $("#prior").value.trim();
+  if (pt) { try { prior = JSON.parse(pt); } catch(e){ throw new Error("Prior guidance is not valid JSON."); } }
+  return { ticker: $("#ticker").value.trim(), price: $("#price").value ? parseFloat($("#price").value) : null,
+    demo: $("#demo").checked, explain: $("#explain").checked, press_release_text: $("#press").value,
+    assumptions: Object.keys(assumptions).length ? assumptions : null, prior_guidance: prior };
+}
+
+async function analyze(e){
+  e && e.preventDefault();
+  const btn = $("#go"); $("#error").classList.add("hidden");
+  let body; try { body = payload(); } catch(err){ return showError(err.message); }
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Analyzing';
+  try{
+    const r = await fetch("/api/analyze", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Request failed");
+    last = j; render(j.data);
+  }catch(err){ showError(err.message); }
+  finally{ btn.disabled = false; btn.textContent = "Analyze"; }
+}
+function showError(m){ const el = $("#error"); el.textContent = m; el.classList.remove("hidden"); }
+
+function kpi(label, x, valueText, unit){
+  if (!x) return "";
+  const s = x.source || {};
+  const der = s.derived ? `<span class="badge" title="${esc(s.derived)}">Q4 derived${s.approximate?" · approx":""}</span>` : "";
+  const src = s.form ? `${esc(s.form)} filed ${esc(s.filed)}${s.accession ? " · " + esc(s.accession) : ""}` : (x.derived_from ? "derived from reported figures" : "");
+  return `<div class="kpi"><div class="k">${label} · ${esc(x.period || x.fiscal_year_end)} ${der}</div>
+    <div class="v">${valueText}</div>
+    <span class="chg">QoQ ${chg(x.qoq_pct ?? x.qoq_pp, unit)}</span><span class="chg">YoY ${chg(x.yoy_pct ?? x.yoy_pp, unit)}</span>
+    <div class="src">${src}</div></div>`;
+}
+
+function valuationChart(before, after, price){
+  const cases = before.cases, hasAfter = after && after.status === "ok";
+  const vals = cases.flatMap((c,i) => [c.per_share, hasAfter ? after.cases[i].per_share : null]).filter(v => v != null);
+  if (!vals.length) return "";
+  const W = 640, H = 270, L = 56, R = 16, T = 20, B = 34;
+  let max = Math.max(...vals, price || 0) * 1.15; const step = niceStep(max / 4); max = Math.ceil(max / step) * step;
+  const y = v => T + (H - T - B) * (1 - v / max);
+  const gw = (W - L - R) / cases.length, bw = Math.min(56, gw / (hasAfter ? 3 : 2));
+  let g = "";
+  for (let v = 0; v <= max + 1e-9; v += step) {
+    g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/>` +
+         `<text x="${L-8}" y="${y(v)+4}" text-anchor="end">${share(v).replace(".00","")}</text>`;
+  }
+  const bar = (x, v, color, label, name) => {
+    if (v == null) return "";
+    const top = y(v), base = y(0), h = Math.max(base - top, 1), r = Math.min(4, h);
+    const d = `M${x},${base} V${top+r} Q${x},${top} ${x+r},${top} H${x+bw-r} Q${x+bw},${top} ${x+bw},${top+r} V${base} Z`;
+    return `<path d="${d}" fill="${color}" data-tip="${esc(name)}: ${share(v)}"/>` +
+           `<rect x="${x-4}" y="${T}" width="${bw+8}" height="${H-T-B}" fill="transparent" data-tip="${esc(name)}: ${share(v)}"/>` +
+           `<text class="val" x="${x+bw/2}" y="${top-6}" text-anchor="middle">${share(v).replace(/\.\d\d$/,"")}</text>`;
+  };
+  cases.forEach((c, i) => {
+    const cx = L + gw * i + gw / 2;
+    if (hasAfter) {
+      g += bar(cx - bw - 1, c.per_share, "var(--series-before)", "", `${c.name} before guidance`);
+      g += bar(cx + 1, after.cases[i].per_share, "var(--series-after)", "", `${c.name} after guidance`);
+    } else g += bar(cx - bw/2, c.per_share, "var(--series-after)", "", c.name);
+    g += `<text x="${cx}" y="${H-12}" text-anchor="middle" style="fill:var(--text-primary);font-weight:600">${c.name}</text>`;
+  });
+  if (price) g += `<line x1="${L}" x2="${W-R}" y1="${y(price)}" y2="${y(price)}" stroke="var(--text-primary)" stroke-width="1.5" stroke-dasharray="5 4"/>` +
+                  `<rect x="${L+2}" y="${y(price)-17}" width="96" height="15" rx="3" fill="var(--surface-1)"/><text x="${L+6}" y="${y(price)-6}" text-anchor="start" style="fill:var(--text-primary);font-weight:600">Price ${share(price)}</text>`;
+  const legend = hasAfter
+    ? `<div class="legend"><span><i class="sw" style="background:var(--series-before)"></i>Before guidance (defaults)</span><span><i class="sw" style="background:var(--series-after)"></i>After latest guidance</span>${price?'<span>– – Current price</span>':""}</div>`
+    : `<div class="legend"><span><i class="sw" style="background:var(--series-after)"></i>Value per share</span>${price?'<span>– – Current price</span>':""}</div>`;
+  return legend + `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Value per share by scenario">${g}</svg></div>`;
+}
+function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw))); const n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
+
+function reverseLine(r, cases){
+  if (!r) return "";
+  if (r.implied_growth == null) return `<p>${esc(r.note)}</p>`;
+  const pts = cases.map(c => ({n:c.name, g:c.assumptions.growth})).concat([{n:"Price implies", g:r.implied_growth, me:true}]);
+  const lo = Math.min(...pts.map(p=>p.g)) - 0.03, hi = Math.max(...pts.map(p=>p.g)) + 0.03;
+  const W = 520, x = g => 20 + (W - 40) * (g - lo) / (hi - lo);
+  let s = `<line x1="20" x2="${W-20}" y1="46" y2="46" stroke="var(--grid)" stroke-width="3" stroke-linecap="round"/>`;
+  let k = 0;
+  pts.forEach(p => {
+    const ly = 72 + (k++ % 2) * 14;  // stagger case labels so close values don't overlap
+    s += p.me
+      ? `<circle cx="${x(p.g)}" cy="46" r="8" fill="var(--series-after)" stroke="var(--surface-1)" stroke-width="2"/><text x="${x(p.g)}" y="22" text-anchor="middle" style="fill:var(--text-primary);font-weight:700">Price: ${frac(p.g)}</text>`
+      : `<circle cx="${x(p.g)}" cy="46" r="5" fill="var(--series-before)" stroke="var(--surface-1)" stroke-width="2"/><text x="${x(p.g)}" y="${ly}" text-anchor="middle">${p.n} ${frac(p.g)}</text>`;
+  });
+  return `<div class="chart"><svg viewBox="0 0 ${W} 96" role="img" aria-label="Implied growth versus scenarios">${s}</svg></div>`;
+}
+
+function render(d){
+  const a = d.actuals, v = d.valuation, va = d.valuation_after, g = d.guidance, sc = d.scorecard, r = d.reverse_dcf;
+  const modeled = (d.bridge || []).find(b => b.effect === "modeled");
+  const bad = d.validation.filter(x => x.status !== "pass");
+  let h = `<div class="banner"><div class="co">${esc(d.company)} (${esc(d.ticker)}) · CIK ${esc(d.cik)} · as of ${esc(d.as_of)}</div>
+    <div class="hl">${esc(d.headline || "Valuation unavailable")}</div><div class="mode">Data: ${esc(d.mode)}</div></div>`;
+
+  h += `<section class="card"><h2>1 · Reported results</h2><p class="sub">From SEC XBRL filings. Hover a badge for how a figure was derived.</p><div class="kpis">
+    ${kpi("Revenue", a.revenue, a.revenue && money(a.revenue.value))}
+    ${kpi("Net income", a.net_income, a.net_income && money(a.net_income.value))}
+    ${kpi("Diluted EPS", a.eps, a.eps && share(a.eps.value))}
+    ${kpi("Gross margin", a.gross_margin, a.gross_margin && a.gross_margin.value_pct.toFixed(1) + "%", "pp")}
+    ${a.free_cash_flow_annual ? `<div class="kpi"><div class="k">Free cash flow · FY ${esc(a.free_cash_flow_annual.fiscal_year_end)}</div>
+      <div class="v">${money(a.free_cash_flow_annual.fcf)}</div><span class="chg">YoY ${chg(a.free_cash_flow_annual.yoy_pct)}</span>
+      <div class="src">OCF ${money(a.free_cash_flow_annual.operating_cash_flow)} − capex ${money(a.free_cash_flow_annual.capex)}</div></div>` : ""}
+    ${a.debt ? `<div class="kpi"><div class="k">Long-term debt · ${esc(a.debt.period)}</div><div class="v">${money(a.debt.value)}</div>
+      <div class="src">Cash ${a.cash ? money(a.cash.value) : "n/a"}</div></div>` : ""}
+    </div>
+    <p class="note">Data checks: ${bad.length ? bad.map(x => `<span class="badge">${esc(x.check)}: ${esc(x.status)}</span> ${esc(x.detail)}`).join(" ") : '<span class="badge ok">all passed</span>'}</p></section>`;
+
+  h += `<div class="two"><section class="card"><h2>2 · Management guidance</h2>
+    <p class="sub">${g.source ? "Source: " + esc(g.source) : "No source text"}. Quotes must match the source word for word.</p>
+    ${g.extracted.length ? g.extracted.map(x => `<div class="g-item"><div class="g-head">${esc(x.statement)}
+        ${x.numbers_verified ? '<span class="badge ok">numbers verified</span>' : '<span class="badge">qualitative</span>'}</div>
+        <div class="muted" style="font-size:12px">${esc(x.metric)} · ${esc(x.period_type)}${x.low != null ? " · " + (x.metric==="revenue" ? money(x.low)+" to "+money(x.high) : x.low+" to "+x.high) : ""}</div>
+        <blockquote>“${esc(x.quote)}”</blockquote></div>`).join("")
+      : `<p class="muted">${esc(g.note)}</p>`}</section>`;
+
+  h += `<section class="card"><h2>3 · What the guidance changed</h2>`;
+  if (modeled) {
+    h += `<p class="sub">Revenue guidance → implied growth → scenario assumptions.</p><ol class="steps">
+      <li>Guidance midpoint <b>${money(modeled.guidance_midpoint)}</b> (${money(modeled.guidance_low)} to ${money(modeled.guidance_high)})</li>
+      <li>vs ${esc(modeled.compared_to.label)} (${esc(modeled.compared_to.period_end)}): <b>${money(modeled.compared_to.value)}</b></li>
+      <li>Implied revenue growth <b>${frac(modeled.implied_revenue_growth_raw)}</b>${modeled.capped ? ` <span class="badge">capped to ${frac(modeled.implied_revenue_growth)} for the 5-year model</span>` : ""}</li>
+      ${modeled.changes.map(c => `<li>${esc(c.case)} growth ${frac(c.before)} → <b>${frac(c.after)}</b></li>`).join("")}</ol>`;
+  } else h += `<p class="sub">No numeric revenue guidance could be modeled, so default assumptions are used.</p>
+      <p class="muted" style="font-size:13px">Many companies (Apple, Microsoft) give guidance only on the earnings call. Paste the call transcript under Advanced to use it.</p>`;
+  const others = (d.bridge || []).filter(b => b.effect !== "modeled");
+  if (others.length) h += `<p class="note">Also noted, not modeled: ${others.map(b => esc(b.statement)).join("; ")}</p>`;
+  h += `</section></div>`;
+
+  h += `<section class="card"><h2>4 · Valuation scenarios</h2>`;
+  if (v.status !== "ok") h += `<p>${esc(v.note)}</p>`;
+  else {
+    const fin = va && va.status === "ok" ? va : v;
+    h += `<p class="sub">5-year free-cash-flow DCF, growth fading to the terminal rate. Starting FCF ${money(v.starting_fcf)}. Per share: ${esc(v.cases[0].per_share_basis)}. Model assumptions, not forecasts.</p>
+      <div class="two"><div>${valuationChart(v, va, r && r.price)}</div><div><table><thead><tr><th>Case</th><th class="r">Growth</th><th class="r">WACC</th><th class="r">Terminal</th>
+      ${va && va.status==="ok" ? '<th class="r">Before</th><th class="r">After</th>' : '<th class="r">Per share</th>'}</tr></thead><tbody>
+      ${fin.cases.map((c,i) => `<tr><td><b>${esc(c.name)}</b></td><td class="r">${frac(c.assumptions.growth)}</td><td class="r">${frac(c.assumptions.wacc)}</td><td class="r">${frac(c.assumptions.terminal_growth)}</td>
+        ${va && va.status==="ok" ? `<td class="r muted">${share(v.cases[i].per_share)}</td><td class="r"><b>${share(c.per_share)}</b></td>` : `<td class="r"><b>${share(c.per_share)}</b></td>`}</tr>`).join("")}
+      </tbody></table><p class="note">Enterprise value (base): ${money(fin.cases[1].enterprise_value)} · Shares: ${fin.shares ? (fin.shares/1e9).toFixed(2)+"B" : "n/a"}</p></div></div>`;
+  }
+  h += `</section>`;
+
+  h += `<div class="two"><section class="card"><h2>5 · Reverse DCF</h2>`;
+  if (r && r.implied_growth != null) {
+    const cs = (va && va.status==="ok" ? va : v).cases;
+    h += `<p class="sub">The starting growth the current price implies (WACC ${frac(r.wacc)}, terminal ${frac(r.terminal_growth)}).</p>
+      <div class="big">${frac(r.implied_growth)}</div><p style="margin:2px 0 10px">At ${share(r.price)}/share, ${esc(r.reading)}.</p>${reverseLine(r, cs)}`;
+  } else if (r) h += `<p>${esc(r.note)}</p>`;
+  else h += `<p class="muted">Enter a current price to see what growth the market is pricing in.</p>`;
+  h += `</section><section class="card"><h2>6 · Guidance scorecard</h2><p class="sub">Did management deliver what it guided?</p>`;
+  if (sc && sc.graded.length) {
+    h += `<div class="big">${frac(sc.hit_rate)}</div><p style="margin:2px 0 10px">hit rate · beat ${sc.counts.beat}, met ${sc.counts.met}, missed ${sc.counts.missed}</p>
+      <table><thead><tr><th>Period</th><th class="r">Guided</th><th class="r">Actual</th><th>Result</th></tr></thead><tbody>
+      ${sc.graded.slice(-6).map(x => `<tr><td>${esc(x.metric)} · ~${esc(x.target_end)}</td><td class="r">${x.metric==="revenue"?money(x.low)+"–"+money(x.high):x.low+"–"+x.high}</td>
+        <td class="r">${x.metric==="revenue"?money(x.actual):x.actual}</td><td><b>${esc(x.grade)}</b></td></tr>`).join("")}</tbody></table>`;
+  } else h += `<p class="muted">Nothing graded yet. Guidance saved now is graded when that period is reported, or add last quarter's guidance under Advanced.</p>`;
+  if (sc && sc.pending.length) h += `<p class="note">${sc.pending.length} guidance item(s) saved for grading later.</p>`;
+  h += `</section></div>`;
+
+  if (d.explanation) h += `<section class="card"><h2>AI explanation (Runware)</h2><p class="sub">Generated from the figures above only.</p><div style="white-space:pre-wrap;font-size:14px">${esc(d.explanation)}</div></section>`;
+  if (d.ai_notes && d.ai_notes.length) h += `<div class="err">${d.ai_notes.map(esc).join("<br>")}</div>`;
+
+  h += `<section class="card"><h2>Filings & export</h2><ul style="margin:0 0 14px;padding-left:18px;font-size:14px">
+    ${d.filings.map(f => `<li>${esc(f.form)} filed ${esc(f.filed)}${f.items ? " (items " + esc(f.items) + ")" : ""} · <a href="${esc(f.url)}" target="_blank" rel="noopener">open</a></li>`).join("")}</ul>
+    <div class="actions"><button id="dl-json">Download JSON</button><button id="dl-md">Download report (.md)</button><button id="cp-json">Copy JSON for agents</button></div></section>`;
+
+  const res = $("#results"); res.innerHTML = h; res.classList.remove("hidden");
+  $("#dl-json").onclick = () => download(`${d.ticker}-earningsiq.json`, JSON.stringify(last.data, null, 2), "application/json");
+  $("#dl-md").onclick = () => download(`${d.ticker}-earningsiq.md`, last.markdown, "text/markdown");
+  $("#cp-json").onclick = async e => { await navigator.clipboard.writeText(JSON.stringify(last.data)); e.target.textContent = "Copied"; setTimeout(()=>e.target.textContent="Copy JSON for agents",1500); };
+  res.scrollIntoView({behavior:"smooth", block:"start"});
+}
+function download(name, text, type){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text],{type})); a.download = name; a.click(); URL.revokeObjectURL(a.href); }
+
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest && e.target.closest("[data-tip]"), tip = $("#tip");
+  if (!t) { tip.style.display = "none"; return; }
+  tip.textContent = t.dataset.tip; tip.style.display = "block";
+  tip.style.left = (e.pageX + 12) + "px"; tip.style.top = (e.pageY - 28) + "px";
+});
+document.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+  $("#ticker").value = b.dataset.t; $("#demo").checked = !!b.dataset.demo; $("#price").value = b.dataset.p || ""; analyze();
+});
+$("#form").addEventListener("submit", analyze);
+loadStatus();
+const qs = new URLSearchParams(location.search);
+if (qs.get("ticker")) { $("#ticker").value = qs.get("ticker"); $("#demo").checked = qs.get("demo") === "1";
+  $("#price").value = qs.get("price") || ""; analyze(); }
+</script>
+</body>
+</html>
