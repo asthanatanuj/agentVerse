@@ -156,6 +156,16 @@ async def coach_command(body, account, now, sender):
             "Automatic result imports paused. Your saved summary remains available.",
             True,
         )
+    elif action == "show my presentation":
+        material = account.get("prep_material", {})
+        if not material.get("script"):
+            return (
+                "No presentation draft has been delivered to your coaching account.",
+                False,
+            )
+        return material["script"] + "\n\nSource: " + material[
+            "source"
+        ] + "\n\n" + plan_for(account, now)[1], False
     elif action == "show my progress":
         recent = profile["progress"][-3:]
         if not recent:

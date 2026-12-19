@@ -26,7 +26,7 @@ def message(payload):
 
 
 def decode(text, kind):
-    if not text.startswith("{") or len(text) > 1500:
+    if not text.startswith("{") or len(text) > 3500:
         return None
     try:
         data = json.loads(text)
@@ -83,11 +83,19 @@ async def accept_practice(ctx, sender, text):
             ):
                 return True
             url = urlsplit(source)
-            if (
-                url.scheme != "https"
-                or url.netloc != "www.sec.gov"
-                or not url.path.startswith("/Archives/edgar/data/")
-            ):
+            script = payload.get("script", "")
+            sec_reference = url.netloc == "www.sec.gov" and url.path.startswith(
+                "/Archives/edgar/data/"
+            )
+            issuer_release = (
+                ticker == "NVDA"
+                and url.netloc == "nvidianews.nvidia.com"
+                and url.path
+                == "/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027/"
+            )
+            if url.scheme != "https" or not (sec_reference or issuer_release):
+                return True
+            if not isinstance(script, str) or len(script) > 2200 or "://" in script:
                 return True
             previous = account.get("prep_material", {})
             if previous.get("id") != correlation:
@@ -95,6 +103,7 @@ async def accept_practice(ctx, sender, text):
                     "id": correlation,
                     "ticker": ticker,
                     "source": source,
+                    "script": script,
                 }
                 update(ctx.storage, identifier, account)
             result = "saved"
