@@ -11,3 +11,5 @@ Use a private chat with EarningsIQ or JudgeIQ. Send **Connect phone notification
 **Control.** Each phone account supports `Notification settings`, `Quiet hours 22-7`, `Pause notifications`, `Resume notifications`, `Unsubscribe notifications`, `Rotate notification topic` and `Delete notification account`. Append your private key. Unsubscribe cancels pending delivery. Human-visible phone receipt requires someone to verify the device.
 
 **Recovery.** Before changes, use `avctl hosting pull -a ADDRESS -d PRIVATE_BACKUP`. Do not restore a previous budget or notification storage snapshot when reverting source. The tested rollbacks for this session are under the workspace's ignored `JudgeIQ/.private/mission` directory. Keep them private.
+
+**Verified on Agentverse.** EarningsIQ and JudgeIQ compiled and answered AVCTL chat. ntfy accepted one independently scheduled synthetic push from each. The signed synthetic EarningsIQ-to-JudgeIQ handoff returned correlation `wxz_tnUbiiXcwBH1` in both hosted logs. Device display and SEC production polling remain unverified. Patchbay's public address resolves, but owner access is required to pull or update it.
