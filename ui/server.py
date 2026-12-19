@@ -36,6 +36,7 @@ load_dotenv()
 
 from agents.earningsiq import core, snapshot  # noqa: E402
 from integrations.runware_client import RunwareClient  # noqa: E402
+from ui.calendar import upcoming  # noqa: E402
 
 INDEX = Path(__file__).parent / "index.html"
 
@@ -79,6 +80,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path in ("/", "/index.html"):
             self._send(200, INDEX.read_bytes(), "text/html; charset=utf-8")
+        elif path == "/api/calendar":
+            self._json(200, upcoming())
         elif path == "/api/status":
             self._json(200, status())
         else:

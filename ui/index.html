@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EarningsIQ — earnings to valuation</title>
+<title>EarningsIQ — Make sense of earnings</title>
+<meta name="theme-color" content="#102b2a">
 <style>
 :root{
   color-scheme: light;
@@ -99,17 +100,71 @@ a{color:var(--accent-ink)}
 footer{font-size:12px;color:var(--text-muted);margin-top:20px}
 .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+.daily{max-width:740px;margin:0 auto 22px}.daily h2{font-size:clamp(24px,4vw,34px);margin:0 0 6px;letter-spacing:-.035em}.daily-intro{margin-bottom:22px}.daily-intro p{color:var(--text-secondary);margin:0}.daily-tools{display:flex;gap:8px;margin:16px 0}.daily-tools input{flex:1;min-width:0}.daily-day{font-size:12px;font-weight:650;color:var(--text-secondary);padding:18px 0 8px;border-bottom:1px solid var(--border)}.event{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}.event:last-child{border-bottom:0}.event-main{flex:1;min-width:0}.event-ticker{font-weight:700;font-size:16px}.event-name{font-size:13px;color:var(--text-secondary);overflow-wrap:anywhere}.event-time{font-size:12px;color:var(--text-secondary);text-align:right}.event button{font-size:12px;padding:7px 9px;white-space:nowrap}.advanced-shell{border:1px solid var(--border);border-radius:var(--radius);padding:0 16px;background:var(--surface-1);margin-top:24px}.advanced-shell>summary{padding:14px 0;font-size:15px;color:var(--text-primary);font-weight:650}.advanced-shell .pills{margin-bottom:14px}.calendar-note{font-size:12px;color:var(--text-secondary);line-height:1.5}.calendar-note a{white-space:nowrap}@media(max-width:540px){.event{flex-wrap:wrap;gap:7px}.event-time{text-align:left}.event-main{min-width:45%}.advanced-shell{padding:0 8px}}
+
+.simple-search{display:flex;gap:8px;align-items:end}.simple-search>div{flex:1;min-width:0}.simple-summary h2{font-size:23px;margin:0 0 5px}.simple-summary h3{font-size:15px;margin:18px 0 5px}.simple-summary p{margin:0 0 10px;line-height:1.6}.simple-summary .sub{margin:0 0 12px}.simple-summary .summary-line{padding:12px 0;border-bottom:1px solid var(--border)}.simple-summary .summary-line:last-child{border-bottom:0}.simple-summary .summary-line p{margin:4px 0 0}.simple-summary .summary-label{font-weight:650}.simple-summary .summary-note{font-size:12px;color:var(--text-secondary)}.simple-summary .summary-warning{padding:10px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn-ink);font-size:13px}.simple-summary .actions{margin-top:14px}.simple-search input{min-width:0}
+
+/* EarningsIQ editorial design system: self-contained, no external fonts or assets. */
+:root{--bg:#f3f5f1;--surface-1:#fff;--surface-2:#f1f5f2;--border:#e0e7e1;--text-primary:#182d29;--text-secondary:#52655e;--text-muted:#657871;--accent:#19785b;--accent-ink:#14664d;--series-after:#27916e;--series-before:#9db9ac;--grid:#e1e9e3;--good:#14764d;--bad:#b23c43;--radius:18px;--shadow:0 8px 24px #173b2910;--hero:#102e2a;--hero-ink:#f4faf5;--hero-muted:#b8d3c4;--hero-line:#41675b;--hero-accent:#bcf2aa}
+@media(prefers-color-scheme:dark){:root{--bg:#101b19;--surface-1:#182824;--surface-2:#21352e;--border:#32463e;--text-primary:#edf6ed;--text-secondary:#b5c8bb;--text-muted:#a1b4a8;--accent:#71cfa1;--accent-ink:#a4e6bb;--series-after:#71cfa1;--series-before:#587a6d;--grid:#364d43;--good:#83d8a1;--bad:#ff9c9d;--warn-bg:#3b321c;--warn-ink:#f4d39a;--shadow:0 8px 24px #0002;--hero:#204437;--hero-ink:#f1faf0;--hero-muted:#c0dcc7;--hero-line:#587e69;--hero-accent:#c9f6ae}}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;padding:0 30px 44px}header{padding:22px 0;margin:0;gap:12px;flex-wrap:nowrap}.brand{gap:11px}.logo{width:42px;height:42px;background:#184f40;border-radius:13px;box-shadow:0 3px 8px #123f2920}.logo svg{width:28px;height:28px}.brand h1{font-size:21px;letter-spacing:-.055em;line-height:1.1}.brand h1 span{color:var(--accent-ink)}.brand p{font-size:11px;margin-top:4px;letter-spacing:.03em}.top-note{display:flex;align-items:center;gap:8px;color:var(--text-secondary);font-size:12px;font-weight:600}.top-note svg{width:16px;height:16px}.daily{max-width:none;margin:0}.hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr 280px;align-items:center;gap:12px;padding:36px 38px 38px;border-radius:24px;background:var(--hero);color:var(--hero-ink);margin-bottom:24px;box-shadow:0 12px 30px #0c2b221c}.eyebrow{font-size:11px;letter-spacing:.17em;text-transform:uppercase;font-weight:750;color:var(--hero-accent);display:flex;gap:9px;align-items:center;margin-bottom:14px}.eyebrow:before{content:"";width:18px;height:1px;background:currentColor}.hero h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(36px,5vw,61px);letter-spacing:-.06em;line-height:1.02;margin:0 0 14px;max-width:680px}.hero h2 em{font-style:italic;color:var(--hero-accent)}.hero p{font-size:15px;color:var(--hero-muted);max-width:530px;margin:0}.hero-art{width:100%;max-width:280px;justify-self:end;opacity:.95}.hero-art text{font-family:inherit;font-size:10px;letter-spacing:.11em;fill:var(--hero-muted)}.daily-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}.daily-grid>div{min-width:0}.card{padding:23px;border-radius:var(--radius);margin-bottom:18px}.card h2{font-size:19px;letter-spacing:-.035em;font-weight:720}.card .sub{font-size:13px;color:var(--text-secondary);line-height:1.55;margin-bottom:17px}.section-kicker{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent-ink);font-weight:800;margin-bottom:5px}.section-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.section-top h2{margin:0}.section-icon{display:grid;place-items:center;width:35px;height:35px;border:1px solid var(--border);border-radius:11px;color:var(--accent-ink);background:var(--surface-2);flex-shrink:0}.section-icon svg{width:18px;height:18px}.section-title{display:flex;gap:11px;align-items:center}.section-title .section-kicker{margin:0}.section-title h2{margin:0}.search-wrap{position:relative;display:flex;align-items:center;flex:1;min-width:0}.search-wrap svg{width:17px;height:17px;position:absolute;left:13px;color:var(--text-muted);pointer-events:none}.search-wrap input[type=text]{padding-left:38px;width:100%}.daily-tools{margin:20px 0 10px}.daily-tools input,.simple-search input{min-height:46px;border-radius:11px;background:var(--surface-2);font-size:14px}.simple-search{margin-top:18px;gap:9px}.simple-search button{min-height:46px}.simple-search label{font-size:11px;font-weight:700}.simple-search button.primary{padding:9px 17px}.simple-search button.primary svg{width:15px;height:15px;vertical-align:-3px;margin-left:3px}button{transition:background .15s,border-color .15s,transform .15s;min-height:36px;font-size:13px;font-weight:650}button:hover:not(:disabled){background:var(--surface-2);border-color:var(--accent)}button:active:not(:disabled){transform:translateY(1px)}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button.primary{background:var(--accent);border-color:var(--accent);color:white;border-radius:11px}button.primary:hover:not(:disabled){background:var(--accent-ink);border-color:var(--accent-ink)}@media(prefers-color-scheme:dark){button.primary{color:#103325}button.primary:hover:not(:disabled){background:#a4e6bb;color:#103325}}.chip{border-radius:8px;background:var(--surface-2);font-size:11px;font-weight:600;padding:5px 10px;min-height:29px}.chips{gap:7px;margin-top:13px;align-items:center}.chips-label{font-size:11px;color:var(--text-muted)}.calendar-note{font-size:11px;line-height:1.6}.cal-meta{padding:0 0 7px;color:var(--text-muted);min-height:24px}.daily-day{font-size:11px;text-transform:uppercase;letter-spacing:.09em;font-weight:800;color:var(--text-secondary);padding:15px 0 8px;border-bottom:1px solid var(--border)}.event{gap:10px;padding:12px 0}.ticker-mark{width:42px;height:42px;flex:none;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--accent-ink);letter-spacing:-.03em}.event-ticker{font-size:14px;letter-spacing:-.015em}.event-name{font-size:12px;line-height:1.3;margin-top:3px}.event-time{font-size:11px;max-width:105px;text-align:right;line-height:1.3}.event button{display:flex;align-items:center;gap:4px;padding:6px 9px;border-radius:8px;min-height:32px;color:var(--accent-ink);font-size:11px;white-space:nowrap}.event button svg{width:13px;height:13px}.empty-calendar{padding:22px 8px;text-align:center;color:var(--text-secondary);font-size:13px;border:1px dashed var(--border);border-radius:12px;margin:8px 0}.calendar-source{margin:15px 0 0;padding-top:13px;border-top:1px solid var(--border)}.empty-report{padding:18px 0 0;margin-top:18px;border-top:1px solid var(--border)}.empty-report p{color:var(--text-secondary);font-size:13px;margin:0}.empty-report .preview-steps{display:grid;gap:9px;margin-top:14px}.preview-step{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-secondary)}.preview-step i{font-style:normal;display:grid;place-items:center;border-radius:50%;width:23px;height:23px;background:var(--surface-2);color:var(--accent-ink);font-size:11px;font-weight:750;flex:none}.simple-summary{scroll-margin-top:20px}.simple-summary h2{font-family:Georgia,"Times New Roman",serif;font-size:28px;font-weight:400;letter-spacing:-.045em;line-height:1.2;margin:4px 0 8px;overflow-wrap:anywhere}.simple-summary .sub{font-size:11px}.simple-summary h3{font-size:13px;letter-spacing:.035em;text-transform:uppercase;font-weight:750;margin:20px 0 9px}.simple-summary .summary-line{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:13px 0}.summary-icon{width:30px;height:30px;border-radius:9px;background:var(--surface-2);color:var(--accent-ink);display:grid;place-items:center;font-size:12px;font-weight:800}.simple-summary .summary-label{font-size:13px;font-weight:750}.simple-summary .summary-line p{font-size:13px;color:var(--text-secondary);line-height:1.55;margin:3px 0 0}.takeaway{padding:16px;background:var(--surface-2);border-radius:13px;border-left:3px solid var(--accent);margin:18px 0 12px}.takeaway h3{margin:0 0 7px}.takeaway p{font-size:13px;margin:0}.simple-summary .summary-note{font-size:11px;line-height:1.6;margin-top:12px}.simple-summary .actions button{width:100%;color:var(--accent-ink);border-radius:10px}.simple-summary .summary-warning{font-size:12px}.report-meta{display:flex;align-items:center;gap:6px;margin-bottom:7px;font-size:10px;font-weight:750;color:var(--accent-ink);letter-spacing:.08em;text-transform:uppercase}.report-meta:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.advanced-shell{margin-top:7px;padding:0 18px;border-radius:16px;box-shadow:var(--shadow)}.advanced-shell>summary{display:flex;align-items:center;gap:12px;padding:17px 0;list-style:none}.advanced-shell>summary::-webkit-details-marker{display:none}.advanced-shell>summary .advanced-label{flex:1;font-size:15px;font-weight:750}.advanced-label small{display:block;font-weight:400;font-size:12px;color:var(--text-secondary)}.advanced-shell>summary .chev{width:18px;height:18px;color:var(--text-muted);transition:transform .2s}.advanced-shell[open]>summary .chev{transform:rotate(180deg)}.advanced-shell .card{box-shadow:none}.advanced-shell .two>div,.advanced-shell .two>section{min-width:0;overflow-x:auto}.advanced-shell .card h2{font-size:16px}.advanced-shell .card table{min-width:400px}.advanced-shell .grid3{grid-template-columns:minmax(48px,90px) repeat(3,minmax(0,1fr))}footer{border-top:1px solid var(--border);padding-top:17px;margin-top:23px;max-width:none;font-size:11px;line-height:1.7}.footer-brand{font-weight:800;color:var(--text-secondary);letter-spacing:.035em;margin-bottom:5px}.hidden{display:none!important}.loading-state{display:flex;align-items:center;gap:10px;color:var(--text-secondary);font-weight:600}.loading-state:before{content:"";width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+@media(max-width:900px){.wrap{padding:0 22px 35px}.hero{grid-template-columns:1fr 190px;padding:29px}.daily-grid{gap:15px}.card{padding:18px}.event-time{max-width:80px}.event{gap:7px}.ticker-mark{width:33px;height:33px;border-radius:9px;font-size:10px}}
+@media(max-width:680px){.wrap{padding:0 14px 30px}header{padding:16px 0}.top-note{font-size:10px;gap:4px}.top-note svg{width:13px;height:13px}.brand h1{font-size:19px}.brand p{font-size:10px}.logo{width:36px;height:36px}.hero{display:block;padding:25px 21px 26px;border-radius:18px;margin-bottom:16px}.hero h2{font-size:42px;max-width:480px}.hero p{font-size:13px;max-width:330px}.hero-art{display:none}.daily-grid{display:flex;flex-direction:column;gap:0}.daily-grid>div{width:100%}.analysis-column{order:-1}.card{padding:17px;margin-bottom:14px}.empty-report{display:none}.event{flex-wrap:nowrap;gap:8px}.event-main{min-width:0}.event-time{max-width:86px;text-align:right}.event button{padding:6px 7px}.event-name{font-size:11px}.event-ticker{font-size:13px}.section-title h2{font-size:17px}.advanced-shell{padding:0 10px}.advanced-label small{font-size:10px}.f-ticker,.f-price{width:100%}.advanced-shell .card{padding:12px}.advanced-shell .grid3 input{padding:6px;font-size:12px}.simple-summary h2{font-size:25px}.simple-search button.primary{padding:9px 12px}}
+@media(max-width:360px){.top-note{display:none}.hero h2{font-size:36px}.ticker-mark{display:none}.event-time{max-width:70px}.event button svg{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition:none!important}}
+
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="brand">
-      <div class="logo">IQ</div>
-      <div><h1>EarningsIQ</h1><p>New earnings in, updated valuation out. Every number cited to an SEC filing.</p></div>
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 23V9h12M6 16h9M6 23h12" stroke="#d9f8c8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23" cy="12" r="4" stroke="#d9f8c8" stroke-width="2"/><path d="m25.5 15 3 3" stroke="#d9f8c8" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div><h1>Earnings<span>IQ</span></h1><p>MARKET INTELLIGENCE, MADE SIMPLE</p></div>
     </div>
-    <div class="pills" id="pills"><span class="pill">Checking setup…</span></div>
+    <div class="top-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 8 4v5c0 5-8 9-8 9s-8-4-8-9V7z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>SEC-backed research</div>
   </header>
+  <main class="daily" id="daily">
+    <div class="hero">
+      <div><div class="eyebrow">Your earnings briefing</div><h2>Know what’s next.<br><em>Understand what matters.</em></h2><p>See who reports next and get a clear, plain-English breakdown of company results. No finance jargon required.</p></div>
+      <svg class="hero-art" viewBox="0 0 280 200" fill="none" aria-hidden="true">
+        <rect x="20" y="15" width="240" height="170" rx="19" stroke="var(--hero-line)"/><rect x="36" y="31" width="208" height="138" rx="12" stroke="var(--hero-line)" stroke-dasharray="3 6"/>
+        <path d="M52 62h176M52 101h176M52 140h176M92 45v110M140 45v110M188 45v110" stroke="var(--hero-line)" stroke-width=".7"/>
+        <rect x="57" y="81" width="42" height="42" rx="10" fill="var(--hero)" stroke="var(--hero-line)"/><path d="M68 93h20v18H68zM68 98h20M73 90v6M83 90v6" stroke="var(--hero-muted)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <rect x="119" y="54" width="42" height="42" rx="10" fill="var(--hero-accent)"/><path d="M131 67h18M131 74h12M131 81h15" stroke="#163b2c" stroke-width="2" stroke-linecap="round"/>
+        <rect x="180" y="103" width="42" height="42" rx="10" fill="var(--hero)" stroke="var(--hero-line)"/><path d="m190 127 7 7 15-17" stroke="var(--hero-accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M99 102h11V75h9M161 75h10v49h9" stroke="var(--hero-accent)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 4"/>
+        <text x="77" y="139" text-anchor="middle">EVENT</text><text x="140" y="43" text-anchor="middle">REPORT</text><text x="201" y="159" text-anchor="middle">INSIGHT</text>
+      </svg>
+    </div>
+    <div class="daily-grid">
+      <div class="calendar-column">
+        <section class="card calendar-card">
+          <div class="section-top"><div class="section-title"><div class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg></div><div><div class="section-kicker">On the calendar</div><h2>Upcoming earnings</h2></div></div><button id="cal-refresh" type="button" title="Refresh earnings calendar">Refresh</button></div>
+          <div class="daily-tools"><div class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="cal-search" type="text" aria-label="Search earnings by company or ticker" placeholder="Filter company or ticker"></div></div>
+          <div id="cal-status" class="calendar-note cal-meta" role="status">Loading upcoming earnings…</div>
+          <div id="cal-list"></div>
+          <p class="calendar-note calendar-source">Next 14 days · US Eastern time. Source: <a href="https://www.nasdaq.com/market-activity/earnings" target="_blank" rel="noopener">Nasdaq</a>. Dates may be estimates; confirm exact call times with investor relations.</p>
+        </section>
+      </div>
+      <div class="analysis-column">
+        <section class="card company-search">
+          <div class="section-title"><div class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M8 15l4-5 4 3 4-6"/><path d="M17 7h3v3"/></svg></div><div><div class="section-kicker">Make sense of the numbers</div><h2>Understand a company</h2></div></div>
+          <p class="sub" style="margin-top:12px">Get the latest available results explained in everyday language.</p>
+          <form id="simple-form" class="simple-search"><div><label for="simple-ticker">Stock ticker</label><input id="simple-ticker" type="text" placeholder="e.g. AAPL" required autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button class="primary" id="simple-go" type="submit">Analyze <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>
+          <div class="chips"><span class="chips-label">Try a saved example:</span><button type="button" data-simple="AAPL" class="chip">Apple</button><button type="button" data-simple="NVDA" class="chip">NVIDIA</button></div>
+          <div class="empty-report" id="empty-report"><p>Your report will explain:</p><div class="preview-steps"><div class="preview-step"><i>01</i> What happened in the business</div><div class="preview-step"><i>02</i> Why the results matter</div><div class="preview-step"><i>03</i> What to watch next</div></div></div>
+        </section>
+        <div id="simple-error" class="err hidden" role="alert"></div>
+        <section id="simple-result" class="card simple-summary hidden" aria-live="polite"></section>
+      </div>
+    </div>
+  </main>
+  <details class="advanced-shell" id="advanced-mode">
+    <summary><span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="var(--surface-1)"/><circle cx="15" cy="12" r="2" fill="var(--surface-1)"/><circle cx="10" cy="17" r="2" fill="var(--surface-1)"/></svg></span><span class="advanced-label">Advanced Mode<small>Full valuation, assumptions, filings and exports</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="pills" id="pills"><span class="pill">Checking setup…</span></div>
 
   <section class="card">
     <h2>Analyze a company</h2>
@@ -149,7 +204,8 @@ footer{font-size:12px;color:var(--text-muted);margin-top:20px}
   <div id="error" class="err hidden"></div>
   <div id="results" class="hidden"></div>
 
-  <footer>Educational research, not investment advice. Scenario values are model outputs under stated assumptions, not forecasts or price targets.
+  </details>
+  <footer><div class="footer-brand">EarningsIQ · Research, not recommendations.</div>Educational research, not investment advice. Scenario values are model outputs under stated assumptions, not forecasts or price targets.
   Reported figures come from SEC XBRL data; guidance quotes are verified word for word against the source text.</footer>
 </div>
 
@@ -188,20 +244,73 @@ function payload(){
     assumptions: Object.keys(assumptions).length ? assumptions : null, prior_guidance: prior };
 }
 
+let requestPending = false;
 async function analyze(e){
   e && e.preventDefault();
-  const btn = $("#go"); $("#error").classList.add("hidden");
+  if (requestPending) return;
+  const btn = $("#go"), simpleBtn = $("#simple-go"); $("#error").classList.add("hidden"); $("#simple-error").classList.add("hidden");
   let body; try { body = payload(); } catch(err){ return showError(err.message); }
-  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Analyzing';
+  if (!body.ticker) return showError("Enter a stock ticker first.");
+  requestPending = true; btn.disabled = true; simpleBtn.disabled = true;
+  $("#simple-result").classList.remove("hidden"); $("#simple-result").innerHTML = `<div class="loading-state">Analyzing ${esc(body.ticker.toUpperCase())}…</div>`; $("#empty-report").classList.add("hidden");
+  $("#results").classList.add("hidden");
+  btn.innerHTML = '<span class="spinner"></span>Analyzing'; simpleBtn.textContent = "Analyzing…";
   try{
     const r = await fetch("/api/analyze", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "Request failed");
-    last = j; render(j.data);
-  }catch(err){ showError(err.message); }
-  finally{ btn.disabled = false; btn.textContent = "Analyze"; }
+    last = j; renderSimple(j.data); render(j.data);
+  }catch(err){ $("#simple-result").classList.add("hidden"); $("#empty-report").classList.remove("hidden"); showError(err.message); }
+  finally{ requestPending = false; btn.disabled = false; simpleBtn.disabled = false; btn.textContent = "Analyze"; simpleBtn.textContent = "Analyze"; }
 }
-function showError(m){ const el = $("#error"); el.textContent = m; el.classList.remove("hidden"); }
+function showError(m){ for (const id of ["#error", "#simple-error"]) { const el = $(id); el.textContent = m; el.classList.remove("hidden"); } }
+
+function plainSummary(d){
+  const a=d.actuals || {}, g=d.guidance || {}, items=[];
+  const finite = n => typeof n === "number" && Number.isFinite(n);
+  const trend = (n) => !finite(n) ? "No year-over-year comparison is available." : n === 0 ? "Unchanged from a year earlier." : `${Math.abs(n).toFixed(1)}% ${n>0?"higher":"lower"} than a year earlier.`;
+  const period = x => x ? ` (period ended ${x})` : "";
+  if (a.revenue && finite(a.revenue.value)) items.push(["Sales", `The company made ${money(a.revenue.value)} in revenue${period(a.revenue.period)}. ${trend(a.revenue.yoy_pct)}`]);
+  if (a.net_income && finite(a.net_income.value)) items.push(["Profit", `The company reported ${money(Math.abs(a.net_income.value))} in ${a.net_income.value<0?"losses":"profit"}${period(a.net_income.period)}. ${trend(a.net_income.yoy_pct)}`]);
+  const fc=a.free_cash_flow_annual;
+  if (fc && finite(fc.fcf)) items.push(["Cash left over", `${money(Math.abs(fc.fcf))} ${fc.fcf<0?"cash shortfall":"in free cash flow"} for the financial year${period(fc.fiscal_year_end)}. ${trend(fc.yoy_pct)} ${fc.capex_found===false?"Spending on equipment was unavailable, so this figure may be overstated.":"This is cash remaining after operating costs and capital spending."}`]);
+  if (!items.length) items.push(["Latest results", "Not enough reported figures are available to summarize the business reliably."]);
+  const outlook=(g.extracted||[]).find(x=>x.metric==="revenue" && x.numbers_verified===true && finite(x.low) && finite(x.high));
+  items.push(["What management expects", outlook ? `Management expects revenue of ${money(outlook.low)}${outlook.low===outlook.high?"":" to "+money(outlook.high)} for the stated ${outlook.period_type==="quarter"?"quarter":outlook.period_type==="annual"?"year":"reporting period"}. This is an expectation, not a result.` : "No verified numerical sales outlook was found. That does not mean the company has no outlook."]);
+  const m=(d.bridge||[]).find(b=>b.effect==="modeled");
+  const warnings=[];
+  const checks=(d.validation||[]).filter(x=>x.status!=="pass");
+  if (checks.length) warnings.push("Some data checks flagged issues. Review the detailed report before relying on its figures.");
+  const debt=a.debt, cash=a.cash;
+  const baseline=[a.revenue?.period,a.net_income?.period,fc?.fiscal_year_end,cash?.period].filter(Boolean).sort().at(-1);
+  if (debt?.period && baseline && (Date.parse(baseline)-Date.parse(debt.period))/86400000>370) warnings.push(`The debt figure is old (${debt.period}); it may not reflect the company's current finances.`);
+  if (debt?.period && cash?.period && debt.period!==cash.period) warnings.push("Cash and debt are from different reporting dates. This limits confidence in any estimated share value.");
+  const context=[];
+  if (finite(a.revenue?.yoy_pct)) context.push(a.revenue.yoy_pct>0?"Sales grew compared with a year ago":a.revenue.yoy_pct<0?"Sales declined compared with a year ago":"Sales were unchanged compared with a year ago");
+  if (finite(a.net_income?.value)) context.push(a.net_income.value<0?"the company reported a loss":"the company reported a profit");
+  if (fc && finite(fc.fcf) && fc.capex_found!==false) context.push(fc.fcf>=0?"the reported financial year generated cash after capital spending":"the reported financial year used more cash than it generated after capital spending");
+  let takeaway=context.length ? context.join("; ")+". " : "The available figures are too limited for a broad conclusion. ";
+  takeaway=takeaway.charAt(0).toUpperCase()+takeaway.slice(1);
+  takeaway+=m?"The sales outlook changed the assumptions used in the detailed valuation model; it does not guarantee future performance. ":"No verified numerical revenue outlook was applied to the valuation model. ";
+  takeaway+="Watch the next report for updated sales, profits and management expectations.";
+  return {items,takeaway,warnings};
+}
+function renderSimple(d){
+  const {items,takeaway,warnings}=plainSummary(d);
+  const el=$("#simple-result");
+  el.innerHTML=`<div class="report-meta">Company briefing</div><h2>${esc(d.company||d.ticker)} · ${esc(d.ticker)}</h2><p class="sub">Latest available results · as of ${esc(d.as_of)} · ${esc(d.mode)}</p><h3>What happened?</h3>${items.map(([label,txt],i)=>`<div class="summary-line"><span class="summary-icon" aria-hidden="true">${String(i+1).padStart(2,"0")}</span><div><div class="summary-label">${esc(label)}</div><p>${esc(txt)}</p></div></div>`).join("")}<div class="takeaway"><h3>What it means &amp; what to watch</h3><p>${esc(takeaway)}</p></div>${warnings.map(w=>`<p class="summary-warning">${esc(w)}</p>`).join("")}<p class="summary-note">This explains past results and management's stated expectations. It does not predict the stock price or recommend a trade.</p><div class="actions"><button id="open-details" type="button">View advanced analysis</button></div>`;
+  el.classList.remove("hidden");
+  $("#open-details").onclick=()=>{$("#advanced-mode").open=true; $("#advanced-mode").scrollIntoView({behavior:"smooth"});};
+}
+function simpleAnalyze(ticker,demo=false,price=""){
+  if(requestPending) return;
+  $("#advanced-mode").open=false;
+  $("#simple-ticker").value=ticker; $("#ticker").value=ticker; $("#demo").checked=demo; $("#explain").checked=false;
+  $("#price").value=price; $("#press").value=""; $("#prior").value=""; document.querySelectorAll("[data-c]").forEach(i=>i.value="");
+  analyze(); $("#simple-result").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("#simple-form").addEventListener("submit",e=>{e.preventDefault();simpleAnalyze($("#simple-ticker").value.trim());});
+document.querySelectorAll("[data-simple]").forEach(b=>b.onclick=()=>simpleAnalyze(b.dataset.simple,true));
 
 function kpi(label, x, valueText, unit){
   if (!x) return "";
@@ -351,7 +460,7 @@ function render(d){
   $("#dl-json").onclick = () => download(`${d.ticker}-earningsiq.json`, JSON.stringify(last.data, null, 2), "application/json");
   $("#dl-md").onclick = () => download(`${d.ticker}-earningsiq.md`, last.markdown, "text/markdown");
   $("#cp-json").onclick = async e => { await navigator.clipboard.writeText(JSON.stringify(last.data)); e.target.textContent = "Copied"; setTimeout(()=>e.target.textContent="Copy JSON for agents",1500); };
-  res.scrollIntoView({behavior:"smooth", block:"start"});
+  if ($("#advanced-mode").open) res.scrollIntoView({behavior:"smooth", block:"start"});
 }
 function download(name, text, type){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text],{type})); a.download = name; a.click(); URL.revokeObjectURL(a.href); }
 
@@ -361,14 +470,47 @@ document.addEventListener("mousemove", e => {
   tip.textContent = t.dataset.tip; tip.style.display = "block";
   tip.style.left = (e.pageX + 12) + "px"; tip.style.top = (e.pageY - 28) + "px";
 });
-document.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+document.querySelectorAll(".chip[data-t]").forEach(b => b.onclick = () => {
   $("#ticker").value = b.dataset.t; $("#demo").checked = !!b.dataset.demo; $("#price").value = b.dataset.p || ""; analyze();
 });
 $("#form").addEventListener("submit", analyze);
+let calendar = null;
+function drawCalendar(){
+  const list = $("#cal-list"); list.replaceChildren();
+  if (!calendar) return;
+  const term = $("#cal-search").value.trim().toLowerCase();
+  const events = calendar.events.filter(x => (x.ticker + " " + x.name).toLowerCase().includes(term));
+  let previous = "";
+  for (const item of events){
+    if (item.date !== previous){
+      const day = document.createElement("div"); day.className = "daily-day";
+      day.textContent = new Date(item.date + "T12:00:00").toLocaleDateString(undefined, {weekday:"long", month:"short", day:"numeric"});
+      list.append(day); previous = item.date;
+    }
+    const row = document.createElement("div"); row.className = "event";
+    row.innerHTML = `<div class="ticker-mark" aria-hidden="true">${esc(item.ticker.slice(0,4))}</div><div class="event-main"><div class="event-ticker">${esc(item.ticker)}</div><div class="event-name">${esc(item.name)}</div></div><div class="event-time">${esc(item.timing)}</div><button type="button" aria-label="Analyze ${esc(item.ticker)}">Analyze <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>`;
+    row.querySelector("button").onclick = () => simpleAnalyze(item.ticker);
+    list.append(row);
+  }
+  const messages = [];
+  if (calendar.missing_dates.length) messages.push(`${calendar.missing_dates.length} date(s) unavailable from the source; results may be incomplete.`);
+  if (calendar.stale) messages.push("Showing previously cached dates where the source is unavailable.");
+  if (!events.length) messages.push(term ? "No matching companies in the available calendar." : calendar.missing_dates.length ? "No events could be loaded. Open the source calendar below." : "No upcoming reports listed in this window.");
+  else messages.push(`${events.length} upcoming report${events.length === 1 ? "" : "s"} · ${calendar.start} to ${calendar.end}`);
+  $("#cal-status").textContent = messages.join(" "); if (!events.length) { const empty=document.createElement("div"); empty.className="empty-calendar"; empty.textContent=term?"Try another company or ticker.":"Check back for upcoming reports."; list.append(empty); }
+}
+async function loadCalendar(){
+  $("#cal-refresh").disabled = true; $("#cal-status").classList.add("loading-state"); $("#cal-status").textContent = "Loading upcoming earnings…";
+  try { const response = await fetch("/api/calendar"); if (!response.ok) throw Error("Calendar unavailable"); calendar = await response.json(); drawCalendar(); }
+  catch(e){ calendar = null; $("#cal-list").replaceChildren(); $("#cal-status").textContent = "Calendar unavailable. Refresh or open the source calendar below."; }
+  finally { $("#cal-refresh").disabled = false; $("#cal-status").classList.remove("loading-state"); }
+}
+$("#cal-search").addEventListener("input", drawCalendar);
+$("#cal-refresh").addEventListener("click", loadCalendar);
+loadCalendar();
 loadStatus();
 const qs = new URLSearchParams(location.search);
-if (qs.get("ticker")) { $("#ticker").value = qs.get("ticker"); $("#demo").checked = qs.get("demo") === "1";
-  $("#price").value = qs.get("price") || ""; analyze(); }
+if (qs.get("ticker")) simpleAnalyze(qs.get("ticker"), qs.get("demo") === "1", qs.get("price") || "");
 </script>
 </body>
 </html>
