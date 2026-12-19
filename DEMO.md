@@ -1,0 +1,13 @@
+# AgentIQ demo
+
+Use a private chat with EarningsIQ or JudgeIQ. Send **Connect phone notifications**, then **Connect phone privately**. Subscribe to the generated topic in the ntfy mobile app. Use the returned private access key to request a pairing challenge, confirm the phone code, and set your timezone. Example settings command: `Timezone America/Los_Angeles key YOUR_KEY`. Append the key to private commands, including `Send me a scheduled test notification key YOUR_KEY` and `Notification inbox key YOUR_KEY`. Quiet hours default to 22:00–07:00 UTC. Test delivery waits for a hosted scheduler tick and respects quiet hours. The ntfy topic carries generic messages. Detailed data stays in the private inbox.
+
+**EarningsIQ.** Verify the existing calendar with **Upcoming earnings**. Set the hosted `SEC_USER_AGENT` secret to a project name and approved contact email before using `Watch NVDA and AAPL key YOUR_KEY`. Existing filings establish a baseline. Then use `Show my watchlist`, `Enable daily briefing`, and `Notification inbox` with the same key. The controlled filing test is synthetic. Filing source links are available in the inbox.
+
+**JudgeIQ.** Use **Start practice** to record a pitch and retrieve its saved scorecard. In private coaching, try `My presentation is tomorrow key YOUR_KEY`, `Help me reach a score of 90 key YOUR_KEY`, and `Track practice results CODE key YOUR_KEY`. Tracking reads the existing scorecard for up to 24 hours and stores a minimal summary. Use `Remind me to practice key YOUR_KEY` to opt in. A fully assessed score at the target stops reminders. `Delete my coaching history key YOUR_KEY` removes the saved coaching state.
+
+**Collaboration.** Use `Create preparation link key YOUR_JUDGEIQ_KEY` in JudgeIQ. In EarningsIQ, send `Link JudgeIQ LINK key YOUR_EARNINGSIQ_KEY`, then `Send a collaboration test key YOUR_EARNINGSIQ_KEY`. A scheduled handoff is acknowledged in the EarningsIQ inbox. New filing preparation only sends public filing references and requires the paired link. Patchbay validation and purchased-agent routes require separate verified access.
+
+**Control.** Each phone account supports `Notification settings`, `Quiet hours 22-7`, `Pause notifications`, `Resume notifications`, `Unsubscribe notifications`, `Rotate notification topic` and `Delete notification account`. Append your private key. Unsubscribe cancels pending delivery. Human-visible phone receipt requires someone to verify the device.
+
+**Recovery.** Before changes, use `avctl hosting pull -a ADDRESS -d PRIVATE_BACKUP`. Do not restore a previous budget or notification storage snapshot when reverting source. The tested rollbacks for this session are under the workspace's ignored `JudgeIQ/.private/mission` directory. Keep them private.

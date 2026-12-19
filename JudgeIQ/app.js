@@ -32,6 +32,10 @@ function lock(value, recording = false) {
   document
     .querySelectorAll("button,input,textarea,select")
     .forEach((el) => (el.disabled = value));
+  if (config?.linked && !config.connected) {
+    document.querySelectorAll("button,input,textarea,select").forEach((el) => (el.disabled = true));
+    return;
+  }
   if (recording) $("record").disabled = false;
   if (attempts.length) {
     document
@@ -503,7 +507,7 @@ $("evaluate").onclick = () =>
         ? "Identical submission · showing saved review."
         : attempts.length >= config.limit
           ? "Attempt limit reached. Delete session to start over."
-          : "Review ready.",
+          : config.linked ? "Review ready. Return to JudgeIQ in ASI:One and send your results command." : "Review ready.",
     );
   });
 $("delete").onclick = () =>
@@ -515,6 +519,16 @@ $("delete").onclick = () =>
 work("Loading…", async () => {
   config = await fetch("/health").then((r) => r.json());
   if (config.error) throw Error(config.error);
+  if (config.linked) {
+    const token = new URLSearchParams(location.hash.slice(1)).get("practice");
+    if (token) {
+      window.history.replaceState(null, "", location.pathname + location.search);
+      config.connected = false;
+      await api("exchange", {token});
+      config.connected = true;
+    }
+    if (!config.connected) throw Error("Ask @judgeiq in ASI:One to Start practice, then open your private link.");
+  }
   $("captionOption").hidden = !config.live_captions;
   $("mode").textContent =
     config.mode === "offline"
