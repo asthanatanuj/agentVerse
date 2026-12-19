@@ -303,5 +303,6 @@
     JudgeIQ · Evidence comes from your transcript. Filler estimates count only
     “um”, “uh” and “erm”. Synthetic examples use a standard voice.
   </footer>
-  <script src="/app.js"></script>
+  <script>window.JUDGEIQ_BASE = location.pathname.startsWith("/judge") ? "/judge" : "";</script>
+  <script src="app.js"></script>
 </html>

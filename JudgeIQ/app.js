@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const message = (text) => ($("status").textContent = text);
+const apiUrl = (path) => (window.JUDGEIQ_BASE || "") + "/" + path;
 const sid = (sessionStorage.judge ||= crypto.randomUUID());
 const signed = (n) => (n > 0 ? "+" + n : String(n));
 const node = (root, type, text) => {
@@ -17,7 +18,7 @@ let config,
   coaching;
 const players = new Map();
 async function api(path, body = {}) {
-  const res = await fetch("/" + path, {
+  const res = await fetch(apiUrl(path), {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-JudgeIQ": sid },
     body: JSON.stringify(body),
@@ -146,7 +147,7 @@ function startCaptions(stream) {
     sending = true;
     while (pending.length && !controller.signal.aborted) {
       try {
-        const response = await fetch("/caption", {
+        const response = await fetch(apiUrl("caption"), {
           method: "POST",
           headers: {
             "Content-Type": "application/octet-stream",
@@ -194,7 +195,7 @@ function startCaptions(stream) {
     try {
       context = new AudioContext({ sampleRate: 16000 });
       if (context.sampleRate !== 16000) throw Error("Unsupported sample rate");
-      await context.audioWorklet.addModule("/caption-worklet.js");
+      await context.audioWorklet.addModule(apiUrl("caption-worklet.js"));
       if (finished || controller.signal.aborted) return;
       worklet = new AudioWorkletNode(context, "pitch-captions", {
         channelCount: 1,
@@ -517,7 +518,7 @@ $("delete").onclick = () =>
     location.reload();
   });
 work("Loading…", async () => {
-  config = await fetch("/health").then((r) => r.json());
+  config = await fetch(apiUrl("health")).then((r) => r.json());
   if (config.error) throw Error(config.error);
   if (config.linked) {
     const token = new URLSearchParams(location.hash.slice(1)).get("practice");

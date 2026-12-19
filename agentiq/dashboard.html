@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgentIQ - Unified Agent Dashboard</title>
+  <style>
+    :root{--ink:#17211f;--muted:#60706c;--line:#dce5e1;--panel:#fff;--bg:#eef3f0;--green:#0f6b50;--mint:#dff5e8;--amber:#fff1d6;--red:#ffe3e1;--radius:18px}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .shell{display:grid;grid-template-columns:238px 1fr;min-height:100vh}
+    aside{position:sticky;top:0;height:100vh;padding:28px 18px;background:#102d27;color:#edf8f2}
+    .brand{font-size:22px;font-weight:800;letter-spacing:-.03em}.brand small{display:block;color:#9bc9b8;font-size:11px;text-transform:uppercase;letter-spacing:.14em;margin-top:4px}
+    nav{display:grid;gap:7px;margin-top:32px} nav button{border:0;border-radius:11px;padding:11px 12px;text-align:left;color:#cbe1d8;background:transparent;font:inherit;cursor:pointer}
+    nav button:hover,nav button.active{background:#1d4a3e;color:#fff}.nav-label{display:block;font-size:11px;color:#89b5a7;text-transform:uppercase;letter-spacing:.08em}
+    main{padding:28px;min-width:0}.view{display:none}.view.active{display:block}
+    .hero{padding:34px;border-radius:24px;background:#123a31;color:#fff;display:flex;align-items:end;justify-content:space-between;gap:24px}
+    .hero h1{font-size:clamp(32px,5vw,55px);line-height:.98;letter-spacing:-.055em;margin:0 0 10px}.hero p{color:#bad3c9;margin:0;max-width:630px}
+    .hero-actions{display:flex;gap:9px;flex-wrap:wrap}.btn{border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:9px 13px;font:inherit;font-weight:700;cursor:pointer}
+    .btn.primary{background:#bcecb8;color:#123a31;border-color:#bcecb8}.btn:disabled{opacity:.55;cursor:wait}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+    .card h2,.card h3{margin:0}.card h3{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.status{font-size:19px;font-weight:800;margin-top:7px}.status.ok{color:var(--green)}.status.error{color:#9e3229}
+    .two{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.feed{max-height:350px;overflow:auto}.event{display:grid;grid-template-columns:86px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.event:first-child{border-top:0}.event time{font-size:11px;color:var(--muted)}.event.error{color:#9e3229}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.panel-head h2{margin:0}.sub{color:var(--muted);margin:4px 0 0}
+    iframe{width:100%;height:calc(100vh - 90px);border:1px solid var(--line);border-radius:var(--radius);background:#fff}
+    .form{display:grid;gap:12px}.form label{display:grid;gap:5px;font-weight:700}.form textarea,.form input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+    .result{padding:13px;border-radius:11px;background:#f5f8f6;white-space:pre-wrap;overflow:auto}.result.error{background:var(--red);color:#9e3229}
+    .agents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.agent{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.agent h3{margin:0}.agent p{color:var(--muted);font-size:13px}.agent a{color:var(--green);font-weight:700}
+    @media(max-width:900px){.shell{grid-template-columns:1fr}.brand{margin-bottom:10px}aside{position:static;height:auto;padding:16px}.shell nav{display:flex;overflow:auto;margin-top:10px}.shell nav button{white-space:nowrap}.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}main{padding:18px}.agents{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand">AgentIQ<small>Unified operations</small></div>
+    <nav>
+      <button class="active" data-view="overview"><span class="nav-label">Home</span>Overview</button>
+      <button data-view="earnings"><span class="nav-label">Financial</span>EarningsIQ</button>
+      <button data-view="patchbay"><span class="nav-label">Data</span>patchbay</button>
+      <button data-view="judge"><span class="nav-label">Practice</span>JudgeIQ</button>
+      <button data-view="marketplace"><span class="nav-label">Agents</span>Marketplace</button>
+    </nav>
+  </aside>
+  <main>
+    <section id="overview" class="view active">
+      <div class="hero">
+        <div><h1>One operating<br>surface for AgentIQ.</h1><p>Live financial analysis, standardization, pitch practice and marketplace agents. This dashboard reports real server responses and errors.</p></div>
+        <div class="hero-actions">
+          <button class="btn primary" id="start-workflow">Start NVIDIA workflow</button>
+          <button class="btn" id="workflow-status">Check workflow</button>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>EarningsIQ</h3><div id="earnings-status" class="status">Checking</div></div>
+        <div class="card"><h3>patchbay</h3><div id="patchbay-status" class="status">Checking</div></div>
+        <div class="card"><h3>JudgeIQ</h3><div id="judge-status" class="status">Checking</div></div>
+        <div class="card"><h3>Marketplace</h3><div id="marketplace-status" class="status">Checking</div></div>
+      </div>
+      <div class="two">
+        <div class="card"><div class="panel-head"><div><h2>Live activity</h2><p class="sub">Genuine server and agent events.</p></div><button class="btn" id="refresh-feed">Refresh</button></div><div id="activity" class="feed">Loading...</div></div>
+        <div class="card"><h2>Workflow result</h2><p class="sub">Hosted EarningsIQ response.</p><div id="workflow-result" class="result">No workflow request yet.</div></div>
+      </div>
+    </section>
+    <section id="earnings" class="view"><div class="panel-head"><div><h2>EarningsIQ</h2><p class="sub">SEC-backed financial analysis and earnings monitoring.</p></div></div><iframe src="/earnings/" title="EarningsIQ"></iframe></section>
+    <section id="patchbay" class="view">
+      <div class="panel-head"><div><h2>patchbay</h2><p class="sub">Validate required fields using the existing defensive mapping policy.</p></div></div>
+      <div class="card form">
+        <label>Source JSON<textarea id="patch-source">{"tkr":"NVDA","revenue_bn":115.8}</textarea></label>
+        <label>Required fields JSON<textarea id="patch-required">{"symbol":"string!","quarter_revenue_billions":"number!"}</textarea></label>
+        <label>Explicit aliases JSON<textarea id="patch-explicit">{"symbol":"tkr","quarter_revenue_billions":"revenue_bn"}</textarea></label>
+        <button class="btn primary" id="patch-run">Validate mapping</button>
+        <div id="patch-result" class="result">No validation yet.</div>
+      </div>
+    </section>
+    <section id="judge" class="view"><div class="panel-head"><div><h2>JudgeIQ</h2><p class="sub">Pitch recording, scoring, coaching and reminders.</p></div></div><iframe id="judge-frame" src="/judge/" title="JudgeIQ"></iframe></section>
+    <section id="marketplace" class="view"><div class="panel-head"><div><h2>Marketplace</h2><p class="sub">Live Almanac status and direct marketplace searches.</p></div><button class="btn" id="marketplace-refresh">Refresh status</button></div><div id="agents" class="agents">Loading...</div></section>
+  </main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const showView=id=>{document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===id));};
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+async function json(path, options={}){const r=await fetch(path,options);const d=await r.json();if(!r.ok)throw Error(d.error||d.reason||"Request failed");return d;}
+function setStatus(id,text,ok=true){const el=$(id);el.textContent=text;el.className="status "+(ok?"ok":"error");}
+async function refreshStatus(){
+  try{const d=await json("/earnings/api/status");setStatus("earnings-status",d.snapshots?.length?"Offline snapshots ready":"Live API ready");}catch(e){setStatus("earnings-status","Unavailable",false);}
+  try{const d=await json("/health");setStatus("judge-status",d.mode?d.mode+" mode":"Ready");}catch(e){setStatus("judge-status","Unavailable",false);}
+  try{await json("/api/patchbay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source:{symbol:"NVDA"},required:["symbol"]})});setStatus("patchbay-status","Policy ready");}catch(e){setStatus("patchbay-status","Unavailable",false);}
+  await refreshMarketplace();
+}
+async function refreshActivity(){try{const d=await json("/api/activity");$("activity").innerHTML=d.events.length?d.events.map(e=>`<div class="event ${e.status==="error"?"error":""}"><time>${new Date(e.at*1000).toLocaleTimeString()}</time><div><b>${e.source}</b><br>${e.message}</div></div>`).join(""):"No live activity yet."; }catch(e){$("activity").textContent="Activity unavailable.";}}
+async function refreshMarketplace(){try{const d=await json("/api/marketplace/status");const active=d.agents.filter(a=>a.status==="active").length;setStatus("marketplace-status",active+" active");$("agents").innerHTML=d.agents.map(a=>`<article class="agent"><h3>${a.name}</h3><p>Status: ${a.status}${a.address?"<br>"+a.address:""}</p>${a.search_url?`<a href="${a.search_url}" target="_blank" rel="noreferrer">Open marketplace search</a>`:a.address?`<a href="https://agentverse.ai/?search=${a.address}" target="_blank" rel="noreferrer">Open in Agentverse</a>`:""}</article>`).join("");}catch(e){setStatus("marketplace-status","Unavailable",false);$("agents").textContent="Marketplace status unavailable.";}}
+async function workflowStatus(){try{const d=await json("/api/workflow/status",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});$("workflow-result").textContent=d.reply;}catch(e){$("workflow-result").className="result error";$("workflow-result").textContent=e.message;}}
+async function startWorkflow(){if(!confirm("Start the live NVIDIA presentation workflow?"))return;try{const d=await json("/api/workflow/start",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});$("workflow-result").className="result";$("workflow-result").textContent=d.linked_reply+"\n\n"+d.workflow_reply;refreshActivity();}catch(e){$("workflow-result").className="result error";$("workflow-result").textContent=e.message;}}
+async function validatePatchbay(){try{const d=await json("/api/patchbay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source:JSON.parse($("patch-source").value),required:JSON.parse($("patch-required").value),explicit:JSON.parse($("patch-explicit").value)})});$("patch-result").className="result";$("patch-result").textContent=JSON.stringify(d,null,2);refreshActivity();}catch(e){$("patch-result").className="result error";$("patch-result").textContent=e.message;}}
+async function connectPractice(){const token=location.hash.startsWith("#practice=")?location.hash.slice(10):"";if(!token)return;try{await json("/exchange",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})});showView("judge");$("judge-frame").src="/judge/";}catch(e){$("workflow-result").className="result error";$("workflow-result").textContent=e.message;showView("overview");}}
+$("start-workflow").addEventListener("click",startWorkflow);$("workflow-status").addEventListener("click",workflowStatus);$("refresh-feed").addEventListener("click",refreshActivity);$("marketplace-refresh").addEventListener("click",refreshMarketplace);$("patch-run").addEventListener("click",validatePatchbay);
+refreshStatus();refreshActivity();connectPractice();setInterval(refreshActivity,10000);
+</script>
+</body>
+</html>

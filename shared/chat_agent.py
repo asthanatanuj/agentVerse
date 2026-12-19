@@ -31,7 +31,10 @@ def build_agent(name: str, seed_env: str, port: int, handler, greeting: str, pol
     if not seed:
         # Dev fallback only. Set the seed env var in production so the agent address is stable and private.
         seed = f"{name}-DEV-ONLY-seed"
-    agent = Agent(name=name, seed=seed, port=port, mailbox=True)
+    import asyncio
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    agent = Agent(name=name, seed=seed, port=port, mailbox=True, loop=loop)
     proto = Protocol(spec=chat_protocol_spec)
     takes_sender = len(inspect.signature(handler).parameters) >= 2
 

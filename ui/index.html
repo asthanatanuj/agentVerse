@@ -213,6 +213,7 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-se
 
 <script>
 const $ = s => document.querySelector(s);
+const apiBase = window.EARNINGSIQ_BASE || "";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = v => { if (v == null) return "n/a"; const a = Math.abs(v);
   for (const [d, s] of [[1e12,"T"],[1e9,"B"],[1e6,"M"]]) if (a >= d) return "$" + (v/d).toLocaleString(undefined,{maximumFractionDigits:2,minimumFractionDigits:2}) + s;
@@ -225,7 +226,7 @@ let last = null;
 
 async function loadStatus(){
   try{
-    const s = await (await fetch("/api/status")).json();
+    const s = await (await fetch(apiBase + "/api/status")).json();
     $("#pills").innerHTML =
       `<span class="pill"><span class="dot ${s.runware?"on":"off"}"></span>Runware <b>${s.runware?"connected":"no key"}</b></span>` +
       `<span class="pill"><span class="dot ${s.sec_user_agent_set?"on":"off"}"></span>SEC user agent <b>${s.sec_user_agent_set?"set":"not set"}</b></span>` +
@@ -256,7 +257,7 @@ async function analyze(e){
   $("#results").classList.add("hidden");
   btn.innerHTML = '<span class="spinner"></span>Analyzing'; simpleBtn.textContent = "Analyzing…";
   try{
-    const r = await fetch("/api/analyze", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+    const r = await fetch(apiBase + "/api/analyze", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "Request failed");
     last = j; renderSimple(j.data); render(j.data);
@@ -501,7 +502,7 @@ function drawCalendar(){
 }
 async function loadCalendar(){
   $("#cal-refresh").disabled = true; $("#cal-status").classList.add("loading-state"); $("#cal-status").textContent = "Loading upcoming earnings…";
-  try { const response = await fetch("/api/calendar"); if (!response.ok) throw Error("Calendar unavailable"); calendar = await response.json(); drawCalendar(); }
+  try { const response = await fetch(apiBase + "/api/calendar"); if (!response.ok) throw Error("Calendar unavailable"); calendar = await response.json(); drawCalendar(); }
   catch(e){ calendar = null; $("#cal-list").replaceChildren(); $("#cal-status").textContent = "Calendar unavailable. Refresh or open the source calendar below."; }
   finally { $("#cal-refresh").disabled = false; $("#cal-status").classList.remove("loading-state"); }
 }

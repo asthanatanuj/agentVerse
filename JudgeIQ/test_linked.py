@@ -5,6 +5,8 @@ import judge
 from aiohttp.test_utils import TestClient, TestServer
 from linked_web import create_app
 
+from agentiq import unified
+
 ORIGIN = "https://judgeiq.example"
 SECRET = "local-test-only-" * 4
 HEADERS = {"Host": "judgeiq.example", "Origin": ORIGIN}
@@ -81,5 +83,63 @@ def test_private_practice_persists_and_results_do_not_evaluate(tmp_path, monkeyp
             ) as response:
                 assert response.status == 404
         infer.assert_not_called()
+
+    asyncio.run(exercise())
+
+
+def test_unified_dashboard_routes_and_patchbay(tmp_path, monkeypatch):
+    class Response:
+        status_code = 200
+        content = b'{"snapshots":["NVDA"]}'
+
+        def __init__(self):
+            self.headers = {"content-type": "application/json"}
+
+    class Client:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        async def request(self, *args, **kwargs):
+            return Response()
+
+    monkeypatch.setattr(unified.httpx, "AsyncClient", Client)
+    build = lambda: create_app(ORIGIN, SECRET, tmp_path / "results.sqlite")
+
+    async def exercise():
+        async with TestClient(TestServer(build())) as web:
+            async with web.get("/", headers={"Host": "judgeiq.example"}) as response:
+                assert response.status == 200
+                assert "AgentIQ" in await response.text()
+            async with web.get("/judge/", headers={"Host": "judgeiq.example"}) as response:
+                assert response.status == 200
+                assert "JudgeIQ" in await response.text()
+            async with web.get(
+                "/earnings/api/status", headers={"Host": "judgeiq.example"}
+            ) as response:
+                assert response.status == 200
+                assert (await response.json())["snapshots"] == ["NVDA"]
+            async with web.post(
+                "/api/patchbay",
+                headers=HEADERS,
+                json={
+                    "source": {"tkr": "NVDA"},
+                    "required": ["symbol"],
+                    "explicit": {"symbol": "tkr"},
+                },
+            ) as response:
+                assert response.status == 200
+                assert (await response.json())["valid"]
+            async with web.get(
+                "/api/activity", headers={"Host": "judgeiq.example"}
+            ) as response:
+                events = (await response.json())["events"]
+                assert any(event["source"] == "patchbay" for event in events)
+                assert any(event["source"] == "earningsiq" for event in events)
 
     asyncio.run(exercise())
