@@ -9,12 +9,36 @@ from agentiq_collab import JUDGE, KEY_PATTERN, decode, message
 from agentiq_notifications import add_job, command, load, tick, update
 from hosted_monitor import command as watch
 from hosted_monitor import make_monitor
+from presentation_flow import process as presentation_tick
+from presentation_flow import receipt as presentation_receipt
+from presentation_flow import report_status
+from presentation_flow import start as start_presentation
 
 SCHEDULE = asyncio.Lock()
 
 
 async def configure(body, account, now):
-    if match := re.fullmatch(r"link judgeiq (" + KEY_PATTERN + ")", body, re.IGNORECASE):
+    normalized = body.lower().strip(" .!?")
+    if normalized in ("presentation status", "cancel presentation"):
+        if normalized.startswith("cancel") and account.get("presentation", {}).get(
+            "status"
+        ) in ("queued", "waiting"):
+            account["presentation"]["status"] = "cancelled"
+            return "Presentation workflow cancelled.", True
+        return report_status(account), False
+    if normalized in (
+        "prepare me for an nvidia investment presentation and keep me updated",
+        "start nvidia presentation demo",
+    ):
+        reply, changed = start_presentation(account, now, normalized.endswith("demo"))
+        if changed:
+            watch_status, _ = await watch("Watch NVDA", account, now)
+            if watch_status:
+                reply += " " + watch_status
+        return reply, changed
+    if match := re.fullmatch(
+        r"link judgeiq (" + KEY_PATTERN + ")", body, re.IGNORECASE
+    ):
         baseline = [event for event in account["jobs"] if event.startswith("filing:")]
         account["judgeiq"] = {"link": match[1], "sent": baseline, "pending": {}}
         return (
@@ -75,6 +99,8 @@ async def prepare(ctx):
 
 
 def receipt(ctx, sender, text):
+    if presentation_receipt(ctx, sender, text):
+        return True
     if sender != JUDGE:
         return False
     data = decode(text, "agentiq.prepared")
@@ -108,6 +134,13 @@ async def handle(ctx, text):
     reply = await command(ctx.storage, "EarningsIQ", text, configure)
     if reply is None and (
         text.lower().startswith(("watch ", "alert me when ", "stop watching "))
+        or text.lower().startswith(
+            (
+                "prepare me for an nvidia",
+                "start nvidia presentation",
+                "presentation status",
+            )
+        )
         or text.lower()
         in {"show my watchlist", "enable daily briefing", "show pending alerts"}
     ):
@@ -121,3 +154,7 @@ async def cycle(ctx):
     async with SCHEDULE:
         await tick(ctx.storage, "EarningsIQ", make_monitor())
         await prepare(ctx)
+
+
+async def presentation_cycle(ctx):
+    await presentation_tick(ctx)

@@ -62,20 +62,45 @@ def stage(target, shared):
                 "Inspect how the pulled agent registers chat before staging."
             )
         hook = (
-            "from hosted_autonomy import cycle, handle, receipt\n\n"
+            "from hosted_autonomy import cycle, handle, presentation_cycle, receipt\n\n"
             "@agent.on_interval(period=60.0)\n"
             "async def monitor_interval(ctx: Context):\n"
             "    await cycle(ctx)\n\n"
+            "@agent.on_interval(period=15.0)\n"
+            "async def presentation_interval(ctx: Context):\n"
+            "    await presentation_cycle(ctx)\n\n"
         )
         source = source.replace(marker, hook + marker)
         ast.parse(source)
         source_file.write_text(source)
+    if "async def presentation_interval" not in source:
+        before = "from hosted_autonomy import cycle, handle, receipt"
+        if source.count(before) != 1:
+            raise ValueError(
+                "Inspect the deployed EarningsIQ scheduler hook before staging."
+            )
+        source = source.replace(
+            before,
+            "from hosted_autonomy import cycle, handle, presentation_cycle, receipt",
+        )
+        marker = "agent.include(chat, publish_manifest=True)"
+        if source.count(marker) != 1:
+            raise ValueError("Cannot safely register the presentation interval.")
+        source = source.replace(
+            marker,
+            "@agent.on_interval(period=15.0)\n"
+            "async def presentation_interval(ctx: Context):\n"
+            "    await presentation_cycle(ctx)\n\n" + marker,
+        )
+        ast.parse(source)
+        source_file.write_text(source)
     here = Path(__file__).resolve().parent
-    for name in ("hosted_autonomy.py", "hosted_monitor.py"):
+    for name in ("hosted_autonomy.py", "hosted_monitor.py", "presentation_flow.py"):
         shutil.copy2(here / name, target)
     shutil.copy2(here.parents[1] / "integrations" / "sec_client.py", target)
     shutil.copy2(shared, target / "agentiq_notifications.py")
     shutil.copy2(shared.with_name("agentiq_collab.py"), target / "agentiq_collab.py")
+    shutil.copy2(shared.with_name("patchbay_policy.py"), target / "patchbay_policy.py")
 
 
 if __name__ == "__main__":
