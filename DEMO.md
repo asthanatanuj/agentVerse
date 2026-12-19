@@ -13,3 +13,16 @@ Use a private chat with EarningsIQ or JudgeIQ. Send **Connect phone notification
 **Recovery.** Before changes, use `avctl hosting pull -a ADDRESS -d PRIVATE_BACKUP`. Do not restore a previous budget or notification storage snapshot when reverting source. The tested rollbacks for this session are under the workspace's ignored `JudgeIQ/.private/mission` directory. Keep them private.
 
 **Verified on Agentverse.** EarningsIQ and JudgeIQ compiled and answered AVCTL chat. ntfy accepted one independently scheduled synthetic push from each. The signed synthetic EarningsIQ-to-JudgeIQ handoff returned correlation `wxz_tnUbiiXcwBH1` in both hosted logs. Device display and SEC production polling remain unverified. Patchbay's public address resolves, but owner access is required to pull or update it.
+
+## Three-minute presentation demo
+
+**AgentIQ — AI that acts before you ask.** Presenters: Aditya, Tanuj and Chinamy.
+
+1. Before the recording, pair the two phone accounts and link JudgeIQ as above. Set quiet hours appropriate for the demo. Keep account keys out of screen recordings.
+2. In a private ASI:One chat with EarningsIQ send `Prepare me for an NVIDIA investment presentation and keep me updated. key YOUR_EARNINGSIQ_KEY`. The same ACP command works via AVCTL. This uses NVIDIA's published Q3 FY2027 historical result. SEC watching needs the hosted contact secret.
+3. Leave the chat alone while the hosted interval runs. Show the phone's generic alert, then `Presentation status key YOUR_EARNINGSIQ_KEY` and `Notification inbox key YOUR_EARNINGSIQ_KEY`. The controlled test uses mismatched fields. EarningsIQ checks Patchbay's mapping report, applies only the approved aliases, and waits for Patchbay to validate the repaired output.
+4. A complete run appears in JudgeIQ with `Show my presentation key YOUR_JUDGEIQ_KEY`. If the reviewer times out, show the blocked state and the verified schema recovery. Use an existing consented JudgeIQ recording to demonstrate coaching separately. Keep the two demonstrations distinct.
+
+[Historical presentation source](https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027/). The downstream reviewers are the marketplace Fact Checker and Pitch (`@coby-pitch`). Each receives one bounded request per run. Cocoa Critic stays outside the research workflow.
+
+**Live rehearsal `1o2b10I7mgtTj_hO`.** One ACP request triggered the hosted scheduler. Patchbay returned a low-confidence revenue mapping. EarningsIQ rejected it, applied the approved aliases, and revalidated successfully against Patchbay. ntfy accepted the recovery alert. The purchased Fact Checker timed out and the workflow stopped without retrying. Pitch also timed out in its separate direct probe. A finished draft handoff is fixture-tested only. No Runware evaluation or new marketplace purchase occurred.
