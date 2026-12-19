@@ -106,8 +106,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    port = int(os.getenv("EARNINGSIQ_UI_PORT", "8080"))
-    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    port = int(os.getenv("PORT", os.getenv("EARNINGSIQ_UI_PORT", "8080")))
+    srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     url = f"http://127.0.0.1:{port}"
     print(f"EarningsIQ UI running at {url}  (Ctrl-C to stop)")
     if os.getenv("EARNINGSIQ_NO_BROWSER") != "1":
